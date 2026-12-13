@@ -6,6 +6,8 @@ Futebol americano em pixel art para navegador. Desvie da defesa e marque o máxi
 
 ## Jogar
 
+**[Jogar Breakaway no GitHub Pages](https://luciocw.github.io/breakaway/)**
+
 [Baixe o projeto em ZIP](https://github.com/luciocw/breakaway/archive/refs/heads/main.zip), extraia a pasta e abra `index.html` no navegador. No celular, use a tela na vertical.
 
 O camisa 28 avança sozinho. Você controla os cortes. Quando aparecerem as marcas vermelhas nos pés dos defensores, eles já escolheram uma direção. Aproveite para escapar pelo espaço livre.
@@ -62,3 +64,7 @@ O segundo comando cria `dist/Breakaway.html` com a fonte, os estilos e os script
 | [scripts/standalone.mjs](scripts/standalone.mjs) | Geração do HTML portátil |
 
 A fonte Teko é distribuída sob a [SIL Open Font License 1.1](assets/OFL.txt).
+
+## Publicação
+
+A cada envio para a `main`, o [fluxo do GitHub Pages](.github/workflows/pages.yml) executa os testes e gera o HTML portátil. Se as verificações passarem, publica apenas esse arquivo como `index.html`. O repositório usa GitHub Actions como fonte do Pages.
