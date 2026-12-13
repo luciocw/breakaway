@@ -1,6 +1,6 @@
 const { test } = require("node:test")
 const assert = require("node:assert/strict")
-const { create, start, step, HZ, CUT_SPEED, LOS } = require("../src/game.js")
+const { call, plays, create, start, step, HZ, CUT_SPEED, LOS } = require("../src/game.js")
 
 function play(seed = 1) {
   const s = create(seed)
@@ -135,6 +135,7 @@ test("Há caminhos livres até após atingir a velocidade máxima.", () => {
       )
       if (td <= 9) assert.ok(s.fronts[0].reach < reach)
       reach = s.fronts[0].reach
+      assert.ok(call(s, Object.keys(plays)[(seed + td) % 5]))
       let target = 0,
         seen = null
       run(s, (s) => {

@@ -3,7 +3,10 @@ const $ = (id) => document.getElementById(id)
 const field = document.querySelector("#stadium > canvas")
 const { paint: draw, preview } = createRenderer(field)
 const customizer = createCustomizer(preview)
-let style = customizer.styleFor(0)
+const club = createClub($, customizer, preview)
+let style = club.styleFor(0, true)
+let replay = null
+const choosing = () => state.phase === "run" && !state.play
 const recordKey = "breakaway.solo.best"
 let best = 0
 try {
@@ -64,6 +67,35 @@ $("sound").onclick = () => {
   )
   note(600, 0.16, 1.55)
 }
+let crowd
+function feedback() {
+  if (state.tackler && navigator.vibrate) {
+    try {
+      navigator.vibrate(35)
+    } catch {}
+  }
+  if (!enabled || !audio) return
+  if (state.escape?.tick === state.tick) note(520, 0.1, 1.35)
+  if (state.tick !== state.openAt && state.tick !== state.crossed && state.outcome !== "td") return
+  if (!crowd) {
+    crowd = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate)
+    const samples = crowd.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  }
+  const noise = audio.createBufferSource(),
+    filter = audio.createBiquadFilter(),
+    gain = audio.createGain()
+  const t = audio.currentTime
+  noise.buffer = crowd
+  filter.type = "bandpass"
+  filter.frequency.value = 850
+  filter.Q.value = 0.75
+  gain.gain.setValueAtTime(0, t)
+  gain.gain.linearRampToValueAtTime(state.outcome === "td" ? 0.36 : 0.16, t + 0.22)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 1.7)
+  noise.connect(filter).connect(gain).connect(audio.destination)
+  noise.start()
+}
 function active() {
   return !["ready", "over"].includes(state.phase)
 }
@@ -92,10 +124,17 @@ function sync() {
     ["", "1st", "2nd", "3rd", "4th"][down] + " & " + (goal === 100 ? "Goal" : goal - ball)
   $("series").classList.toggle("fourth", down === 4)
   $("pause").disabled = !active()
-  $("pad").hidden = $("match").hidden = !active()
+  $("match").hidden = !active()
+  $("modes").hidden = active()
+  $("pad").hidden = !active() || choosing()
+  $("book").hidden = !choosing()
+  if (choosing()) {
+    release()
+    club.book(state, choose)
+  }
   $("formation").textContent = state.formation
   $("launch").hidden = active()
-  if (phase === "run") style = customizer.styleFor(score)
+  if (phase === "run") style = club.styleFor(score)
   $("start").textContent = phase === "over" ? "JOGAR DE NOVO" : "JOGAR"
   $("result").hidden = phase !== "over"
   $("caption").hidden = active()
@@ -126,18 +165,69 @@ function begin() {
   if (paused || active()) return
   release()
   previousBest = best
-  if (state.phase === "over") state = Game.create(Math.random() * 4294967296)
+  state = club.start()
   Game.start(state)
   clock = 0
   anim = 0
   lastFrame = performance.now()
   sync()
+  display()
   note(320, 0.13, 2)
+}
+function choose(name) {
+  if (paused || !Game.call(state, name)) return
+  release()
+  club.record(state, style)
+  clock = 0
+  lastFrame = performance.now()
+  $("book").hidden = true
+  $("pad").hidden = false
+  note(220, 0.08, 1.5)
+  display()
+}
+for (const id of ["daily", "free", "duel"])
+  $(id).onclick = () => {
+    if (paused || active()) return
+    club.select(id)
+    state = Game.create()
+    style = club.styleFor(0, true)
+    anim = 0
+    sync()
+    display()
+  }
+$("awards").onclick = () => {
+  suspend()
+  club.badges()
+  $("collection").hidden = false
+  $("closeAwards").focus()
+}
+$("closeAwards").onclick = () => resume()
+$("replay").onclick = () => {
+  const clip = club.highlight()
+  if (!clip || replay || paused) return
+  suspend()
+  replay = { ...clip, game: structuredClone(clip.start), time: performance.now() }
+  for (const id of ["modes", "result", "foot"]) $(id).hidden = true
+  $("stopReplay").hidden = false
+  $("stopReplay").textContent = "REPLAY · " + clip.gain + " YD · VOLTAR"
+  $("stopReplay").focus()
+}
+$("stopReplay").onclick = () => resume()
+function watch(t) {
+  const { game, commands, style, time } = replay
+  const tick = Math.floor(((t - time) * Game.HZ) / 1000)
+  while (game.tick < Math.min(tick, commands.length) && !game.done) {
+    const [dir, skill] = commands[game.tick]
+    if (skill) Game.action(game, skill)
+    Game.step(game, dir)
+  }
+  draw(game, tick, style)
+  if (tick > commands.length + 52) resume()
 }
 function suspend() {
   release()
   paused = true
-  for (const el of document.querySelectorAll("header,#foot")) el.inert = true
+  for (const el of document.querySelectorAll("header,#foot,#modes,#result")) el.inert = true
 }
 $("customize").onclick = () => {
   if (paused || active()) return
@@ -148,7 +238,7 @@ $("customize").onclick = () => {
 $("cancelStyle").onclick = () => resume()
 $("applyStyle").onclick = () => {
   customizer.save()
-  style = customizer.styleFor(0)
+  style = club.styleFor(0, true)
   resume()
   display()
 }
@@ -162,14 +252,25 @@ function modal(help) {
   $("back").focus({ preventScroll: true })
 }
 function resume() {
+  if (replay) {
+    replay = null
+    $("stopReplay").hidden = true
+    for (const id of ["modes", "result", "foot"]) $(id).hidden = false
+    display()
+  }
+  if (!$("collection").hidden) {
+    $("collection").hidden = true
+    style = club.styleFor(0, true)
+    display()
+  }
   paused = false
   release()
   const styling = !$("studio").hidden
   $("studio").hidden = true
   $("dialog").hidden = true
   lastFrame = performance.now()
-  for (const el of document.querySelectorAll("header,#foot")) el.inert = false
-  if (styling) $("start").focus({ preventScroll: true })
+  for (const el of document.querySelectorAll("header,#foot,#modes,#result")) el.inert = false
+  if (styling || !active()) $("start").focus({ preventScroll: true })
 }
 $("back").onclick = resume
 $("pause").onclick = () => modal(false)
@@ -185,7 +286,7 @@ document.addEventListener("visibilitychange", () => {
 const commands = { Space: "spin", ArrowUp: "hurdle", KeyW: "hurdle", ArrowDown: "arm", KeyS: "arm" }
 const labels = { spin: "GIRO", hurdle: "SALTO", arm: "BRAÇO" }
 function special(kind) {
-  if (!paused && Game.action(state, kind))
+  if (!paused && !choosing() && Game.action(state, kind))
     note(kind === "arm" ? 180 : 410, 0.12, kind === "spin" ? 0.5 : 2)
 }
 for (const kind of Object.keys(labels)) {
@@ -209,13 +310,36 @@ window.addEventListener("keydown", (e) => {
     return
   }
   if (paused) return
+  if (choosing()) {
+    if (e.repeat) {
+      e.preventDefault()
+      return
+    }
+    if (e.code === "KeyR") return $("swap").click()
+    if (["Digit1", "Digit2", "Digit3"].includes(e.code))
+      return $("cards").children[Number(e.code.at(-1)) - 1]?.click()
+    if (
+      e.target.tagName === "BUTTON" &&
+      e.target.matches(":focus-visible") &&
+      ["Enter", "Space"].includes(e.code)
+    )
+      return
+    if (["Enter", "Space"].includes(e.code)) {
+      e.preventDefault()
+      return choose("inside")
+    }
+    if (directions[e.code]) choose("inside")
+  }
   if (active() && commands[e.code]) {
     e.preventDefault()
     if (!e.repeat) special(commands[e.code])
   } else if (directions[e.code]) {
     e.preventDefault()
     if (!e.repeat) {
-      if (state.phase === "ready") begin()
+      if (state.phase === "ready") {
+        begin()
+        choose("inside")
+      }
       if (active()) {
         cut(directions[e.code])
         keys.set(e.code, directions[e.code])
@@ -250,8 +374,9 @@ field.oncontextmenu = (e) => e.preventDefault()
 field.onpointerdown = (e) => {
   if (paused || drag || state.phase === "over") return
   e.preventDefault()
-  const running = state.phase === "run"
+  const running = state.phase === "run" && !choosing()
   if (!active()) begin()
+  if (choosing()) choose("inside")
   field.setPointerCapture(e.pointerId)
   minimumCut = 0
   drag = {
@@ -306,17 +431,19 @@ function steer() {
 }
 function step() {
   const prev = state.phase
-  Game.step(state, steer())
+  const direction = steer()
+  if (prev === "run") club.capture(state, direction)
+  Game.step(state, direction)
+
   if (minimumCut > 0) minimumCut--
   if (state.phase !== prev) {
     target = null
     minimumCut = 0
-    if (drag && state.phase === "run") {
-      drag.tap = false
-      drag.start = drag.x
-      drag.origin = state.actors[0].x
-    }
     sync()
+  }
+  if (prev === "run") {
+    club.after(state)
+    feedback()
   }
 }
 function updateText(id, value) {
@@ -343,7 +470,14 @@ function display() {
   }
   if (active()) {
     const last = state.escape
-    const message = last && state.tick - last.tick < 30 ? labels[last.kind] + "!" : ""
+    const message =
+      last && state.tick - last.tick < 30
+        ? labels[last.kind] + "!"
+        : state.openAt !== null && state.tick - state.openAt < 55
+          ? "CAMPO LIVRE!"
+          : state.play && state.tick < 30
+            ? Game.plays[state.play][0]
+            : ""
     if ($("play").textContent !== message) $("play").textContent = message
     for (const kind of Object.keys(labels)) {
       const button = $(kind)
@@ -362,16 +496,17 @@ function display() {
   $("right").classList.toggle("pressed", direction > 0)
   $("progress").style.transform =
     "scaleX(" + Math.max(0, (state.actors[0].z - Game.LOS) / (state.length - Game.LOS)) + ")"
-  draw(state, anim, style)
+  draw(state, anim, style, club.ghost(state))
 }
 function frame(t) {
   const dt = Math.min(150, Math.max(0, t - lastFrame))
   lastFrame = t
+  if (replay) watch(t)
   if (!paused) {
-    if (active()) {
+    if (active() && !choosing()) {
       clock += dt
       let changed = false
-      while (clock >= 1000 / Game.HZ && active()) {
+      while (clock >= 1000 / Game.HZ && active() && !choosing()) {
         clock -= 1000 / Game.HZ
         step()
         changed = true

@@ -62,6 +62,14 @@ const Stadiums = (() => {
       ],
     },
   ]
+  const aurora = {
+    ...list[2],
+    name: "Arena Aurora",
+    sign: "ARENA AURORA",
+    sky: ["#291658", "#6151bb", "#16e4b8", "#93ffe9"],
+    seats: ["#221847", "#4458b3", "#44edac", "#ffcc4b"],
+    zone: ["#15174b", "#542983", "#3cffbe", "#f7d74d"],
+  }
   const skies = new Map()
   function panorama(venue) {
     if (skies.has(venue)) return skies.get(venue)
@@ -128,7 +136,8 @@ const Stadiums = (() => {
         rect(x + 2, h - 3, w - 4, 3, "#453059")
         rect(x + 4, h - 10, 1, 8, "#352747")
         rect(x + w - 3, h, 3, 56, "#ed7350")
-        for (let y = h + 3; y <= 68; y += 4) rect(x + 2, y, w - 7, 1, rand(3) ? "#ffb44c" : "#ec6b62")
+        for (let y = h + 3; y <= 68; y += 4)
+          rect(x + 2, y, w - 7, 1, rand(3) ? "#ffb44c" : "#ec6b62")
       }
       skyline(13, 76, "#252246", "#ff9956")
       // Suspension cables, towers and traffic.
@@ -231,15 +240,22 @@ const Stadiums = (() => {
       }
       for (let x of [69, 86, 135, 225, 242]) {
         rect(x, 65, 16, 16, "#412f53")
-        for (let i = 0; i < 9; i++) rect(x + 8 - i, 58 + i, i * 2 + 1, 2, i < 6 ? "#f7f6fe" : "#c5dcfc")
+        for (let i = 0; i < 9; i++)
+          rect(x + 8 - i, 58 + i, i * 2 + 1, 2, i < 6 ? "#f7f6fe" : "#c5dcfc")
         rect(x + 3, 69, 4, 5, "#ffb62f")
         rect(x + 10, 69, 3, 5, "#ffce5a")
       }
     }
     const landscapes = [bridge, harbor, mountains]
-    landscapes[list.indexOf(venue)]()
+    if (venue === aurora) {
+      mountains()
+      for (let x = 0; x < 320; x++) {
+        const y = 28 + Math.sin(x * 0.056) * 10 + Math.sin(x * 0.11) * 3
+        for (let h = 0; h < 20; h++) rect(x, y - h, 1, 1, h < 4 ? "#a5ffd5cc" : "#28ffb944")
+      }
+    } else landscapes[list.indexOf(venue)]()
     skies.set(venue, canvas)
     return canvas
   }
-  return { list, panorama }
+  return { list, panorama, aurora }
 })()

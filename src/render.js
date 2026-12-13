@@ -237,13 +237,15 @@ function createRenderer(field) {
       }
     }
   }
-  let ground, camX
+  let ground,
+    camX,
+    cameraLift = 0
   function vscale(z) {
     return 1 / (1 + 0.031 * (z - ground))
   }
   function Y(z) {
     const dz = z - ground
-    return r(334 - (dz * 21) / (1 + 0.082 * dz))
+    return r(334 - cameraLift - (dz * 21) / (1 + 0.082 * dz))
   }
   function X(x, z) {
     return r(144 + (x - camX) * 21 * vscale(z))
@@ -414,7 +416,7 @@ function createRenderer(field) {
       +held,
       +dive,
       lift,
-      attack ? kit.name : kit.awayRed ? "red" : "blue",
+      attack ? kit.cacheKey || kit.name : kit.awayRed ? "red" : "blue",
     ].join("/")
     if (spriteCache.has(key)) return spriteCache.get(key)
     let ox = c
@@ -684,6 +686,11 @@ function createRenderer(field) {
       age = tm - s.tick
     let lift = win ? clamp(floor(age / 3), 0, 4) : 0
     let hop = win ? r(sin(PI * clamp((age - 7) / 26)) * 12) : 0
+    if (win && (style.double || s.score % 2 === 0)) {
+      const jump = clamp(age / 52)
+      hop = r(14 * abs(sin(2 * PI * jump)))
+      lift = r(4 * abs(sin(2 * PI * jump)))
+    }
     const caught = s.tackler && (i === 0 || a.num === s.tackler)
     const skill = i === 0 && !s.done ? s.skill : null
     const t = skill ? (s.tick - skill.start) / skill.duration : 0
@@ -790,6 +797,12 @@ function createRenderer(field) {
       c.drawImage(img, -r(35 * k), pivot - r(63 * k), r(70 * k), r(70 * k))
       c.restore()
     } else c.drawImage(img, x - r(35 * k), y - r(63 * k) - hop, r(70 * k), r(70 * k))
+    if (i === 0 && !caught && !skill && !cutting) {
+      // Scuffs accumulate over the course of a match.
+      for (let n = 0; n < min(12, s.stats.carries * 2); n++) {
+        box(x + ((n * 11) % 17) - 8, y - hop - 20 - ((n * 7) % 6), (n % 3) + 1, 2, "#8d5429ab")
+      }
+    }
     if (over) c.globalAlpha = 1
     if (a.low && !a.passed && !s.done) {
       const top = y - r(57 * k) - 13 + r(2 * sin(tm * 0.45))
@@ -801,8 +814,56 @@ function createRenderer(field) {
     }
   }
 
-  function paint(s, tm, style) {
+  function paint(s, tm, style, ghostX = null) {
+    cameraLift = s.phase === "run" && !s.play ? 49 : 0
     pitch(s, tm, style.venue, style.weather)
+    const runner = s.actors[0]
+    const free = s.openAt === null ? -1 : s.tick - s.openAt
+    const excitement = s.outcome === "td" ? 3 : free >= 0 ? 2 : s.crossed !== null ? 1 : 0
+    if (excitement) {
+      for (let n = 0; n < excitement * 12; n++) {
+        const x = (n * 59 + 7) % W,
+          y = Y(22) - 6 - ((n * 7) % 21)
+        const lift = r(2 * sin(tm * 0.24 + n))
+        box(x, y + lift, 3, 3, n % 2 ? paper : style.venue.seats[2])
+        if ((floor(tm / 5) + n) % 11 === 0) {
+          box(x - 2, y, 6, 1, paper)
+          box(x, y - 2, 1, 5, paper)
+        }
+      }
+    }
+    for (const [i, mark] of s.trail.entries()) {
+      const z = mark.z + 12 - s.length
+      if (z < ground - 4) continue
+      const side = ((s.tick / 4 - s.trail.length + i) | 0) % 2 ? 1 : -1
+      const x = X(mark.x, z) + side * 6,
+        y = Y(z)
+      if (style.weather === "snow") box(x, y, 5, 8, "#345a83b5")
+      if (style.weather === "rain") {
+        const span = runner.z - mark.z
+        for (const dir of [-1, 1]) box(x + dir * span * 4, y - span * 2, 3, 2, "#b8ebffcc")
+      }
+      if (style.ice) box(x, y, 4, 4, ice)
+    }
+    if (free >= 0 && free < 48) {
+      for (let n = 0; n < 16; n++) {
+        const x = n % 2 ? W - 1 - ((n * 13) % 47) : (n * 13) % 47
+        const y = (tm * 9 + n * 41) % H
+        box(x, y, 2, 10 + (n % 8), "#ffef9880")
+      }
+    }
+    if (ghostX !== null) {
+      const x = X(ghostX, ground)
+      c.save()
+      c.globalAlpha = 0.43
+      c.drawImage(
+        makeSprite(28, floor(s.tick * 0.43) % 8, 0, false, false, false, 0, Kits[2]),
+        x - 35,
+        271 - cameraLift,
+      )
+      c.restore()
+      if (abs(ghostX - runner.x) > 1.2) word("RIVAL", x, 263 - cameraLift, 1, 1, ice)
+    }
     const actors = s.actors
       .map((a, i) => details(a, i, s.tick, s))
       .filter((v) => v.y < 453 && v.y > -5)
@@ -837,6 +898,8 @@ function createRenderer(field) {
     }
     if (s.outcome === "td") {
       let u = tm - s.tick
+      if (style.gold)
+        for (let i = 0; i < 66; i++) box((i * 53) % W, (i * 83 + u * 4) % H, 3, 6, gold)
       for (let side of [-1, 1]) {
         const phase = clamp((u - (side > 0 ? 7 : 1)) / 27)
         if (phase === 0 || phase === 1) continue

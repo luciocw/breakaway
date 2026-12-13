@@ -589,3 +589,93 @@ canvas {
   border: 1px solid #ffffff45;
   border-radius: 0.4cqw;
 }
+
+/* Game modes, play selection and post-game report. */
+#modes, #stopReplay {
+  position: absolute;
+  top: 2cqw;
+  left: 3cqw;
+  width: 94%;
+  text-align: center;
+}
+#modes > div, #actions, #cards, #book > div {
+  display: flex;
+  gap: 1cqw;
+  justify-content: space-between;
+  align-items: center;
+}
+#modes button, #actions button, #stopReplay, #swap {
+  background: #091934f7;
+  color: #e9f7ff;
+  border: 1px solid #496589;
+  border-radius: 1cqw;
+  font: 700 4.25cqw/1 Teko;
+  padding: 2.9cqw 1cqw 2cqw;
+  flex: 1 auto;
+  white-space: nowrap;
+}
+#modes button[aria-pressed=true], #actions #invite {
+  background: var(--aqua);
+  border-color: #affff0;
+  color: #08152e;
+}
+#modes:has(#duel:not([hidden])) button {font-size:3.65cqw}
+#brief, #status {
+  display:block;
+  font-size:3.05cqw;
+  font-weight:700;
+  line-height:1.35;
+  padding:1.1cqw 0;
+  color:var(--cream);
+}
+#brief { background:#071832ed; margin:1cqw auto; border-radius:1cqw; }
+#brief:empty, #status:empty {display:none}
+#book {
+  width: 100%;
+  padding: 1cqw 2cqw 2cqw;
+  background:#08172ff5;
+  border: 1px solid #45658b;
+  border-radius:2cqw;
+  box-shadow:0 1cqw #041026;
+}
+#book strong { font:700 4.8cqw/1 Teko; letter-spacing:0.05em; color:var(--accent); }
+#swap {flex:0 auto; color:var(--aqua); padding:1.7cqw 2.5cqw 1cqw; margin-bottom:1cqw; }
+#cards button {
+  display:grid;
+  justify-items:center;
+  align-content:start;
+  gap:0.7cqw;
+  width:32.5%;
+  height: 29cqw;
+  background:linear-gradient(#173957,#112441);
+  border:1px solid #427493;
+  border-radius:1.25cqw;
+  box-shadow:0 0.65cqw #020d22;
+  font:700 4.35cqw/1 Teko;
+  text-transform:uppercase;
+}
+#cards button:active,#cards button:hover {border-color:var(--accent);background:#244765}
+#cards canvas {width:95%;height:auto}
+#cards small {font:600 2.6cqw/1.1 system-ui; text-transform:none; padding:0 0.6cqw; color:#bde4ff}
+#result {top:18%}
+#result .card {width:94%;padding:3cqw;pointer-events:auto;}
+#result h2 {font-size:9cqw}
+#numbers {display:grid;grid-template-columns:1fr 1fr;gap:0.8cqw;margin:2.4cqw 0}
+#numbers div { display:flex; align-items:center; justify-content:space-between; background:#162e50; padding:1cqw 1.8cqw; font:600 2.9cqw/1 system-ui }
+#numbers b {color:var(--aqua);font:700 5cqw/1 Teko}
+#actions button {font-size:4cqw}
+#copy {width:100%;margin-top:1cqw;font-size:16px}
+#collection { z-index:6; }
+#badges button {
+  display:grid; grid-template-columns:1fr auto;
+  text-align:left; align-items:center;
+  width:100%;padding:1.6cqw 2cqw;
+  margin:0.9cqw 0; background:#172f50;
+  border:1px solid #375272;
+  font:700 5.2cqw/1 Teko;
+}
+#badges span { grid-column:1/-1; font:500 2.8cqw/1.35 system-ui; color:#c1d4ea; }
+#badges button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
+#badges button:disabled {color:#a8bbd3;cursor:default}
+#badges small { font-size:2.45cqw }
+#stopReplay {color:var(--accent);top:auto;bottom:3cqw}

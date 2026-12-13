@@ -134,8 +134,12 @@ const Game = (() => {
             age >= 3 &&
             age <= 20 &&
             (Math.abs(dx) > 0.22 || Math.abs(d.vx) > 1)) ||
-          (skill.kind === "arm" && age >= 2 && age <= 15 && dx * skill.side > 0.42))
+          (skill.kind === "arm" &&
+            age >= 2 &&
+            age <= 15 &&
+            dx * skill.side > (d.role === "CB" ? 0.25 : 0.42)))
     if (!escapes) return finish(s, "hit", d.num)
+    s.breaks++
     skill.used = true
     d.passed = d.down = true
     d.passedAt = s.tick - (low ? 9 : 0)
@@ -149,13 +153,65 @@ const Game = (() => {
     const distance = Math.hypot(dx, dz)
     // A nearby trailer can close during a special move. Straight cuts cost no speed.
     const burst = s.skill && distance < 2.6 ? 0.32 : 0
-    const speed = s.speed * (burst + 0.92 + 0.07 * s.pressure + (d.role === "CB" ? 0.01 : 0))
+    const pace = d.role === "CB" ? 0.93 : d.role === "LB" ? 0.89 : 0.92
+    const speed = s.speed * (burst + pace + 0.07 * s.pressure)
     const stride = Math.min(1, speed / HZ / (distance || 1))
     move(d, d.x + dx * stride, d.z + dz * stride)
     if (p.z - d.z < 0.75 && Math.abs(p.x - d.x) < 0.95) contact(s, p, d)
   }
+  const plays = {
+    inside: ["Inside Zone", "Entre os guards", 0],
+    outside: ["Outside Zone", "Abra pela direita", 1],
+    power: ["Power Run", "Siga o #88 à direita", 1],
+    counter: ["Counter", "Direita e volte à esquerda", -1],
+    draw: ["Draw", "Espere o bote por dentro", 0],
+  }
+  // Called once at the handoff. The runner always stays under manual control.
+  function call(s, name) {
+    if (s.phase !== "run" || s.tick || s.play || !Object.hasOwn(plays, name)) return false
+    s.play = name
+    s.repeats = s.lastPlay === name ? Math.min(3, s.repeats + 1) : 0
+    s.lastPlay = name
+    const side = plays[name][2]
+    const front = s.fronts[0]
+    for (const block of s.blocks) {
+      const d = block.defender
+      if (d.role === "DE" && d.x > 0 && name === "outside") d.contained = true
+      if (name === "inside" && d.role === "DT") block.seal *= 1.35
+      if (name === "outside") block.seal -= 1.05
+      if (name === "power" && d.x > 0) block.seal += d.role === "DE" ? 0.55 : -0.45
+      if (name === "counter") block.seal += d.role === "DT" ? 0.65 : -0.3
+      if (name === "draw") block.seal *= 1.16
+    }
+    if (name === "draw") {
+      front.z += 0.9
+      front.reach += 0.55
+    }
+    // Same initial shade for both players in a challenge, regardless of their call.
+    const shade = (random(s) - 0.5) * 0.55
+    for (const d of front.contacts) {
+      d.zone += shade
+      if (name === "counter") d.zone += 0.9
+      if (name === "outside") d.zone -= 0.55
+      if (name === "draw") d.zone *= 1.18
+      const preferred = side * (name === "outside" ? 4.9 : 2.4)
+      d.zone = limit(d.zone + limit(preferred - d.zone, -1, 1) * s.repeats * 0.48, -EDGE, EDGE)
+    }
+    if (name === "power") {
+      s.lead = front.contacts.at(-1)
+      s.lead.zone = 5.3
+    }
+    if (s.repeats) front.reach = Math.max(3.4, front.reach - s.repeats * 0.38)
+    return true
+  }
   function rush(s) {
     s.phase = "run"
+    // A shorter previous play cannot change the next play's random stream.
+    s.seed = (s.initialSeed + Math.imul(s.stats.carries, 0x9e3779b9)) >>> 0
+    s.play = s.lead = null
+    s.breaks = 0
+    s.trail = []
+    s.openAt = null
     s.tick = 0
     s.wait = 0
     s.tackler = 0
@@ -224,7 +280,19 @@ const Game = (() => {
   }
   function create(seed = 1) {
     const s = {
-      seed: seed >>> 0,
+      initialSeed: seed >>> 0,
+      repeats: 0,
+      stats: {
+        carries: 0,
+        yards: 0,
+        longest: null,
+        broken: 0,
+        firsts: 0,
+        fourth: 0,
+        converted: 0,
+        clean: false,
+        longTD: false,
+      },
       score: 0,
       points: 0,
       series: firstDown(25),
@@ -248,7 +316,8 @@ const Game = (() => {
     for (const { blocker: b, defender: d, seal } of s.blocks) {
       if (d.passed) continue
       // A runner who heads for the sideline at the handoff exposes the edge.
-      if (d.role === "DE" && p.z < 2.7 && p.x * Math.sign(d.x) > 3.3) d.rushing = true
+      if (d.role === "DE" && !d.contained && p.z < 2.7 && p.x * Math.sign(d.x) > 3.3)
+        d.rushing = true
       if (d.rushing) {
         if (d.z < p.z - 0.65) {
           d.passed = true
@@ -259,7 +328,12 @@ const Game = (() => {
         continue
       }
       const x = d.startX + (seal - d.startX) * drive
-      const z = LOS + 0.5 * contact + drive * (1.1 - s.pressure * 0.9)
+      const push = d.role === "DT" ? 0.8 : 1.1
+      const z =
+        LOS +
+        0.5 * contact +
+        drive * (push - s.pressure * 0.9) -
+        (s.play === "draw" ? contact * 0.7 : 0)
       move(b, b.startX + (x - Math.sign(x) * 0.35 - b.startX) * contact, z)
       move(d, x, z + 1.5 - 0.65 * contact)
       b.held = d.held = contact === 1
@@ -278,6 +352,21 @@ const Game = (() => {
     move(qb, qb.startX - 3 * Math.min(p.z / 6, 1), qb.startZ + p.z * 0.1)
     for (let i = 7; i < 11; i++) {
       const a = s.actors[i]
+      if (a.role === "TE" && s.lead && !s.lead.passed) {
+        const f = limit(p.z / 5, 0, 1)
+        move(
+          a,
+          a.startX + (s.lead.x - 0.6 - a.startX) * f,
+          a.startZ + (s.lead.z - 0.85 - a.startZ) * f,
+        )
+        a.held = f === 1 && !s.lead.passed
+        continue
+      }
+      if (a.role === "TE" && s.lead) {
+        a.held = false
+        move(a, a.x, a.z + 6 / HZ)
+        continue
+      }
       const width = a.role === "TE" ? 5.8 : i === 10 ? 5.4 : 7.6
       move(a, a.startX + (Math.sign(a.x) * width - a.startX) * drive, a.startZ + p.z * 0.76)
     }
@@ -286,7 +375,19 @@ const Game = (() => {
     const spot = outcome === "td" ? 100 : s.snap.ball + Math.floor(s.actors[0].z - LOS)
     const result = resolveDown(s.snap, spot)
     Object.assign(s, result, { done: true, tackler })
+    const stats = s.stats
+    stats.carries++
+    stats.yards += result.gain
+    stats.longest = Math.max(stats.longest ?? -Infinity, result.gain)
+    stats.broken += s.breaks
+    if (result.outcome === "first") stats.firsts++
+    if (s.snap.down === 4) {
+      stats.fourth++
+      if (result.outcome !== "turnover") stats.converted++
+    }
     if (result.outcome === "td") {
+      stats.longTD ||= result.gain >= 75
+      stats.clean ||= !s.breaks
       s.score++
       s.points += 7
       s.phase = "score"
@@ -314,10 +415,20 @@ const Game = (() => {
     for (const d of front.contacts) {
       d.pursuing = s.score > 0 && d === pursuit
       const range = 1.55 + 0.95 * s.pressure + (d.role === "CB" ? 0.35 : 0)
+      const read = d.role === "LB" ? 0.12 * runner.lateral : 0
       const shift = d.pursuing
-        ? limit((projection - d.zone) * (0.8 + s.pressure * 0.18), -range, range)
+        ? limit((projection + read - d.zone) * (0.8 + s.pressure * 0.18), -range, range)
         : limit((runner.x - d.zone) * 0.46, -0.82, 0.82)
       d.aim = limit(d.zone + shift, -EDGE, EDGE)
+      if (d === s.lead && !s.repeats) d.aim = 5.35
+      if (
+        s.play === "inside" &&
+        d.role === "LB" &&
+        d.zone !== 0 &&
+        !d.pursuing &&
+        Math.abs(d.zone) > 3
+      )
+        d.aim = limit(d.aim + Math.sign(d.zone) * 0.25, -EDGE, EDGE)
       d.locked = true
       d.sign = Math.sign(d.aim - d.x)
     }
@@ -349,7 +460,8 @@ const Game = (() => {
       if (!d.locked) d.x = from + (d.startX - from) * approach
       else {
         const progress = limit(1 - ahead / reach, 0, 1)
-        const lunge = d.pursuing ? progress * (2 - progress) : progress
+        const safety = d.role === "SS" || d.role === "FS"
+        const lunge = d.pursuing || safety ? progress * (2 - progress) : progress
         d.x = from + (d.aim - from) * lunge
       }
       d.vx = (d.x - previous) * HZ
@@ -386,12 +498,22 @@ const Game = (() => {
     p.lateral += (vx - p.lateral) * 0.18
     // No time dilation or forward penalty on turns, including at the boundary.
     p.z = Math.min(s.length, (s.tick * s.speed) / HZ)
+    if (s.tick % 4 === 0) {
+      s.trail.push({ x: p.x, z: p.z })
+      if (s.trail.length > 12) s.trail.shift()
+    }
     if (p.z >= s.length) return finish(s, "td")
     if (s.crossed === null && p.z >= s.marker) s.crossed = s.tick
     moveBlock(s, p)
     // An end can shed his block to the outside if the runner bounces too wide.
     for (const { blocker, defender } of s.blocks) {
-      if (defender.passed || defender.role !== "DE" || Math.abs(p.z - defender.z) >= 0.65) continue
+      if (
+        defender.contained ||
+        defender.passed ||
+        defender.role !== "DE" ||
+        Math.abs(p.z - defender.z) >= 0.65
+      )
+        continue
       if (
         defender.rushing
           ? Math.abs(p.x - defender.x) < 1.12
@@ -406,7 +528,8 @@ const Game = (() => {
       defend(s, p, f)
       if (s.done) return
     }
+    if (s.openAt === null && s.fronts.every((f) => f.beaten)) s.openAt = s.tick
   }
-  return { LOS, HZ, resolveDown, EDGE, CUT_SPEED, moves, action, create, start, step }
+  return { plays, call, LOS, HZ, resolveDown, EDGE, CUT_SPEED, moves, action, create, start, step }
 })()
 if (typeof module !== "undefined") module.exports = Game

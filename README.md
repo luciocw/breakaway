@@ -10,11 +10,32 @@ Futebol americano em pixel art para navegador. Converta as descidas e marque o m
 
 [Baixe o projeto em ZIP](https://github.com/luciocw/breakaway/archive/refs/heads/main.zip), extraia a pasta e abra `index.html` no navegador. No celular, use a tela na vertical.
 
+### Modos de jogo
+
+- **Livre** usa suas escolhas de estádio, clima e uniforme.
+- **Desafio diário** usa a mesma sequência inicial, estádio e clima para todos. Muda à meia-noite de Brasília. Você pode tentar novamente e comparar com sua melhor partida do dia neste navegador.
+- **Revanche** abre pelo link de **Desafiar amigo** na tela de resultado. Vence quem marcar mais TDs. Em caso de empate, vence quem ganhar mais jardas. Na tentativa correspondente à melhor corrida do rival, uma silhueta mostra o trajeto dele, sem colisões. A defesa reage às suas ações, por isso as campanhas podem divergir.
+
+A revanche é assíncrona e amistosa. O link contém a semente da partida, condições de jogo, resultado declarado e uma amostra lateral a cada quatro quadros da melhor corrida. Esses dados podem ser editados. Não há validação de resultados em servidor nem envio automático a terceiros.
+
+### Antes do snap
+
+O relógio espera sua escolha. Três diagramas mostram o caminho sugerido em amarelo e os bloqueios em verde. **Outras** troca as alternativas. Toque direto no campo para sair com Inside Zone. A defesa começa a antecipar chamadas repetidas.
+
+| Chamada | Como jogar |
+| --- | --- |
+| Inside Zone | Procure o espaço entre os bloqueadores internos. |
+| Outside Zone | Aproveite o bloqueio do defensive end à direita e corra por fora. |
+| Power Run | Siga o tight end #88 pela direita. |
+| Counter | Ameace pela direita e corte para a esquerda enquanto os linebackers se deslocam. |
+| Draw | Espere o avanço da defesa antes de cortar por dentro. |
+
 O camisa 28 avança sozinho. Você controla os cortes. Quando aparecerem as marcas vermelhas nos pés dos defensores, eles já escolheram uma direção. Aproveite para escapar pelo espaço livre.
 
 | Ação | Teclado | Tela sensível ao toque |
 | --- | --- | --- |
 | Iniciar ou jogar de novo | Espaço ou Enter | Toque no botão amarelo |
+| Escolher jogada | 1, 2 ou 3. R troca as opções | Toque no diagrama ou em Outras |
 | Corte curto | Toque em ← ou → | Toque em uma seta |
 | Movimento contínuo | Segure ← ou →, A ou D | Arraste no campo ou segure uma seta |
 | Giro (spin) | Espaço durante a corrida | Toque no campo ou em Giro |
@@ -44,6 +65,21 @@ Para jogar com uma mão, arraste o dedo sobre o gramado para os dois lados. Um t
 
 Cada drible pode vencer um único contato. A recarga aparece no botão e é zerada na próxima corrida. Um defensor ultrapassado que permaneceu de pé pode perseguir o RB e alcançá-lo durante um drible. O corredor mantém a velocidade de avanço.
 
+### Depois da partida
+
+O relatório traz TDs, pontos, jardas líquidas, corridas, média, maior ganho, tackles quebrados, primeiras descidas e conversões na quarta. A nota considera TDs, jardas, conversões de quarta e tackles quebrados. **Baixar PNG** gera o cartão no navegador. **Replay** reproduz os comandos da corrida mais longa, sem alterar o resultado.
+
+Abra **Conquistas** para equipar ou remover recompensas visuais. O navegador guarda as conquistas, as opções equipadas e os recordes localmente quando o armazenamento está disponível.
+
+| Conquista | Meta em uma partida | Recompensa |
+| --- | --- | --- |
+| House Call | Um TD de pelo menos 75 jardas | Capacete dourado |
+| Ankle Breaker | Cinco tackles quebrados | Uniforme elétrico |
+| Clutch | Cinco conversões de quarta | Salto duplo |
+| Workhorse | Mais de 300 jardas | Arena Aurora no modo livre |
+| Untouchable | Um TD sem precisar quebrar um tackle | Rastro de gelo |
+| Legend | Dez TDs | Chuva de ouro |
+
 ### Formação e bloqueios
 
 Cada jogada tem **11 contra 11**. Você controla o running back #28 a partir da entrega da bola, cinco jardas atrás da linha ofensiva. A faixa azul marca a linha de scrimmage. O ataque usa um quarterback, um running back, cinco jogadores de linha, um tight end e três recebedores.
@@ -60,7 +96,7 @@ A formação aparece no alto do campo. A defesa alterna 4–3 e 3–4 nas abertu
 | Dime | 4 | 1 | 6 |
 | Goal Line | 5 | 3 | 3 |
 
-Conforme você pontua, a linha cede menos terreno, os linebackers fecham os espaços preferidos e os defensores esperam mais para escolher o lado do bote. A pressão aumenta até o oitavo TD.
+Os defensive tackles resistem aos bloqueios, os defensive ends atacam as laterais e os linebackers antecipam os cortes. Os cornerbacks perseguem mais rápido, mas são mais vulneráveis ao stiff arm. Os safeties aceleram no início do bote. Conforme você pontua, a linha cede menos terreno, os linebackers fecham os espaços preferidos e os defensores esperam mais para escolher o lado do bote. A pressão aumenta até o oitavo TD.
 
 Depois do primeiro TD, um defensor de cada grupo em cobertura tenta antecipar o corte. Ele observa o deslocamento lateral e os lados por onde você escapou nessa partida. Os outros fecham espaços. O triângulo nos pés identifica quem está na perseguição. Essa memória é zerada quando você joga de novo.
 
@@ -99,6 +135,8 @@ O segundo comando cria `dist/Breakaway.html` com a fonte, os estilos e os script
 | [src/stadiums.js](src/stadiums.js) | Panoramas e paletas dos estádios |
 | [src/kits.js](src/kits.js) | Cores dos uniformes e siglas de times |
 | [src/customize.js](src/customize.js) | Escolhas visuais e armazenamento local |
+| [src/challenge.js](src/challenge.js) | Desafio diário, links de revanche, estatísticas e conquistas |
+| [src/club.js](src/club.js) | Seleção de jogadas, gravação da corrida, cartão e recompensas |
 | [src/main.js](src/main.js) | Entradas, som, pausa e recorde local |
 | [tests/](tests/) | Regras da partida, defesa, uniformes e links |
 | [scripts/standalone.mjs](scripts/standalone.mjs) | Geração do HTML portátil |

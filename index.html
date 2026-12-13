@@ -56,6 +56,15 @@
             height="432"
             aria-label="Você controla o camisa 28. Desvie dos defensores até chegar à end zone."
           ></canvas>
+          <section id="modes" aria-label="Modos de jogo">
+            <div>
+              <button id="free">LIVRE</button>
+              <button id="daily">DESAFIO DIÁRIO</button>
+              <button id="duel" hidden>REVANCHE</button>
+              <button id="awards">CONQUISTAS</button>
+            </div>
+            <span id="brief"></span>
+          </section>
           <div id="match" hidden>
             <span id="formation"></span>
             <span id="play"></span>
@@ -67,9 +76,22 @@
               <small id="eyebrow"></small>
               <h2 id="headline"></h2>
               <p id="line"></p>
+              <div id="numbers"></div>
+              <div id="actions">
+                <button id="replay">REPLAY</button><button id="card">BAIXAR PNG</button>
+                <button id="invite">DESAFIAR AMIGO</button>
+              </div>
+              <span id="status" role="status"></span>
+              <input readonly id="copy" aria-label="Link de revanche" hidden />
+
             </div>
           </div>
+          <button id="stopReplay" hidden>REPLAY · VOLTAR</button>
           <div id="foot">
+            <section id="book" hidden>
+              <div><strong>ESCOLHA A JOGADA</strong><button id="swap">OUTRAS ↻</button></div>
+              <div id="cards"></div>
+            </section>
             <div id="launch" class="btns">
               <button id="customize" class="key">
                 <svg
@@ -94,6 +116,13 @@
               <button aria-label="Mover para a direita" class="side" id="right">▶</button>
             </div>
             <div id="caption"></div>
+          </div>
+          <div id="collection" class="layer" hidden>
+            <section class="card" role="dialog" aria-modal="true" aria-label="Conquistas">
+              <small>VESTIÁRIO</small><h2 id="count"></h2>
+              <div id="badges"></div>
+              <button id="closeAwards" class="key">VOLTAR</button>
+            </section>
           </div>
           <div id="studio" class="layer" hidden>
             <section class="card" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
@@ -132,6 +161,7 @@
               <small>BREAKAWAY</small>
               <h2 id="title">COMO JOGAR</h2>
               <div id="notes">
+                <p>Escolha a jogada com 1, 2 ou 3. Use R para trocar as opções. Repita com cuidado, a defesa aprende.</p>
                 <p>Arraste ou use ← → para cortar quando aparecerem as marcas vermelhas.</p>
                 <p><b>Salto ↑</b> sobre um mergulho anunciado pela seta azul.</p>
                 <p><b>Giro · Espaço</b> para escapar de um bote de lado. <b>Braço ↓</b> para afastar um rival no ombro.</p>
@@ -149,6 +179,8 @@
     <script src="src/stadiums.js"></script>
     <script src="src/customize.js"></script>
     <script src="src/render.js"></script>
+    <script src="src/challenge.js"></script>
+    <script src="src/club.js"></script>
     <script src="src/main.js"></script>
   </body>
 </html>
