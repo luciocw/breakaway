@@ -10,7 +10,7 @@ function createCustomizer(preview) {
   const current = { kit: 0, venue: 0, weather: 0, rotate: true, team: "" }
   const rotation = document.getElementById("rotate")
   try {
-    const stored = JSON.parse(localStorage.getItem(key))
+    const stored = JSON.parse(gameStore.getItem(key))
     if (stored) {
       for (const [name, choices] of Object.entries(options)) {
         if (Number.isInteger(stored[name]) && choices[stored[name]]) current[name] = stored[name]
@@ -20,7 +20,7 @@ function createCustomizer(preview) {
     }
   } catch {}
   // A link can preview a club. Only the Save button writes a preference.
-  current.team = Teams.fromLink(location.search) || current.team
+  current.team = Teams.resolve(host?.team) || Teams.fromLink(location.search) || current.team
   const team = document.getElementById("team")
   const club = document.getElementById("club")
   const teamList = team.querySelector("optgroup")
@@ -101,7 +101,7 @@ function createCustomizer(preview) {
   function save() {
     Object.assign(current, draft)
     try {
-      localStorage.setItem(key, JSON.stringify(current))
+      gameStore.setItem(key, JSON.stringify(current))
     } catch {}
   }
   function styleFor(touchdowns) {
@@ -111,6 +111,7 @@ function createCustomizer(preview) {
     return {
       venue,
       kit: Teams.list.get(current.team) || Kits[current.kit],
+      opponent: Teams.list.get(Teams.resolve(host?.opponent)),
       weather: preset === "auto" ? venue.weather : preset,
     }
   }

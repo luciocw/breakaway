@@ -1,19 +1,19 @@
 // Browser-only features. The simulation never reads storage, time or the URL.
 function createClub($, customizer, preview) {
-  const rival = Challenge.decode(location.hash)
-  let mode = rival ? "duel" : "free"
+  const rival = Challenge.decode(host?.hash ?? location.hash)
+  let mode = rival ? "duel" : host?.mode === "daily" ? "daily" : "free"
   let day, conditions, report, trace, highlight, earned
   const vault = "breakaway.club.v1"
   function read(key) {
     try {
-      return JSON.parse(localStorage.getItem(key))
+      return JSON.parse(gameStore.getItem(key))
     } catch {
       return null
     }
   }
   function save(key, value) {
     try {
-      localStorage.setItem(key, JSON.stringify(value))
+      gameStore.setItem(key, JSON.stringify(value))
     } catch {}
   }
   const stored = read(vault)
@@ -80,7 +80,15 @@ function createClub($, customizer, preview) {
     if (equipped.has(0))
       kit.helmet = ["#4a2d13", "#885117", "#c7811a", "#ffbd28", "#ffe464", "#fff6cb"]
     kit.cacheKey = kit.name + "-" + Number(equipped.has(0)) + Number(equipped.has(1))
-    return { ...style, kit, double: equipped.has(2), ice: equipped.has(4), gold: equipped.has(5) }
+    // Light away shirts keep similarly coloured teams distinguishable.
+    const defense = style.opponent
+    const visitor = defense && {
+      ...defense,
+      cacheKey: "visitor-" + defense.name,
+      jersey: ["#53657f", "#93a8bf", "#cbd6e8", "#e8eff7", "#f8fcff", "#ffffff"],
+      trim: defense.jersey[2],
+    }
+    return { ...style, visitor, kit, double: equipped.has(2), ice: equipped.has(4), gold: equipped.has(5) }
   }
   function badges() {
     $("count").textContent = unlocked.size + " / " + Challenge.awards.length + " CONQUISTAS"
@@ -268,7 +276,7 @@ function createClub($, customizer, preview) {
       highlight.path,
     )
     const link = new URL(
-      location.protocol === "file:" ? "https://luciocw.github.io/breakaway/" : location.href,
+      location.protocol === "file:" ? "https://luciocw.github.io/breakaway/" : host?.url ?? location.href,
     )
     link.search = ""
     link.hash = code

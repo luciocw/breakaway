@@ -146,3 +146,10 @@ A fonte Teko é distribuída sob a [SIL Open Font License 1.1](assets/OFL.txt).
 ## Publicação
 
 A cada envio para a `main`, o [fluxo do GitHub Pages](.github/workflows/pages.yml) executa os testes e gera o HTML portátil. Se as verificações passarem, publica apenas esse arquivo como `index.html`. O repositório usa GitHub Actions como fonte do Pages.
+
+### Incorporação no Fantasy Intel
+
+O adaptador em `src/client.mjs` monta o mesmo HTML portátil em um documento isolado
+sem acesso à sessão do site. Recebe siglas de time e adversário e o modo inicial.
+Use `destroy()` ao trocar de página. Apenas as quatro preferências locais do jogo
+podem ser gravadas no prefixo `fi.beta.`. A defesa visitante usa camisa clara.

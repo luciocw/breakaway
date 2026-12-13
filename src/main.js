@@ -10,7 +10,7 @@ const choosing = () => state.phase === "run" && !state.play
 const recordKey = "breakaway.solo.best"
 let best = 0
 try {
-  const value = Number(localStorage.getItem(recordKey))
+  const value = Number(gameStore.getItem(recordKey))
   if (Number.isSafeInteger(value) && value > 0) best = value
 } catch {}
 let state = Game.create(Math.random() * 4294967296),
@@ -113,7 +113,7 @@ function sync() {
   if (score > best) {
     best = score
     try {
-      localStorage.setItem(recordKey, String(best))
+      gameStore.setItem(recordKey, String(best))
     } catch {}
   }
   $("score").textContent = score
@@ -526,3 +526,12 @@ function frame(t) {
 sync()
 display()
 requestAnimationFrame(frame)
+
+if (host) {
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.origin !== host.origin) return
+    if (event.data === "breakaway.pause" && active() && !paused) modal(false)
+    if (event.data === "breakaway.resume" && paused && !$("dialog").hidden) resume()
+  })
+  parent.postMessage({ type: "breakaway.ready" }, host.origin)
+}
