@@ -153,3 +153,12 @@ O adaptador em `src/client.mjs` monta o mesmo HTML portátil em um documento iso
 sem acesso à sessão do site. Recebe siglas de time e adversário e o modo inicial.
 Use `destroy()` ao trocar de página. Apenas as quatro preferências locais do jogo
 podem ser gravadas no prefixo `fi.beta.`. A defesa visitante usa camisa clara.
+
+### Versões para o site
+
+Em uma revisão limpa, rode `node --test tests/*.test.cjs` e
+`node scripts/package.mjs 0.1.0` com Node 24 e npm 11. Compare o SHA-256 de
+duas gerações. Publique o tgz e o manifest.json de dist em uma release vX.Y.Z
+do mesmo commit. Nunca sobrescreva uma release. O consumidor fixa o arquivo no
+lockfile e importa `@luciocw/breakaway/client` ou `@luciocw/breakaway/engine`.
+O Pages continua seguindo a main independentemente da versão adotada no site.
