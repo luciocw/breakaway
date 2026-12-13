@@ -5,39 +5,39 @@ const Game = (() => {
     LIVES = 3,
     EDGE = 5.5,
     CUT_SPEED = 11.7
-  const opening = [[0], [-3.82, 3.82]]
-  const formations = [
-    [-4, 0, 4],
-    [-5, -1.8, 3.2],
-    [-3.2, 1.8, 5],
-    [-4.5, -0.9, 4],
-    [-4, 0.9, 4.5],
-    [-4.2, 2.3],
-    [-2.3, 4.2],
+  const LOS = 5
+  // Initial alignment, in yards from the handoff. Seven on the line, four backs.
+  const offense = [
+    [28, "RB", 0, 0], [12, "QB", -1.5, 1.3],
+    [74, "LT", -3.4, LOS], [66, "LG", -1.7, LOS], [60, "C", 0, LOS],
+    [65, "RG", 1.7, LOS], [79, "RT", 3.4, LOS],
+    [81, "WR", -7, LOS], [88, "TE", 5.1, LOS],
+    [17, "WR", 7, 3.3], [11, "WR", -5.2, 3.1],
   ]
-  const numbers = [21, 32, 25, 59, 94, 23, 72, 87, 33, 45, 19, 57, 31, 42, 96]
+  const defense = [
+    [90, "DE", -4, 6.5], [96, "DT", -1.2, 6.5],
+    [95, "DT", 1.2, 6.5], [91, "DE", 4, 6.5],
+    [54, "LB", -3.6, 9.5], [52, "LB", 0, 10], [58, "LB", 3.6, 9.5],
+    [21, "CB", -6.6, 11], [23, "CB", 6.6, 11],
+    [31, "SS", -2.8, 15], [32, "FS", 2.8, 17],
+  ]
   const limit = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
   function random(s) {
     s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0
     return s.seed / 4294967296
   }
-  function athlete(num, x, z) {
-    return { num, x, z, vx: 0, down: false, sign: 0, held: false }
+  function lineup(team, attack) {
+    return team.map(([num, role, x, z]) => ({
+      num, role, attack, x, z, startX: x, startZ: z, vx: 0, down: false, sign: 0, held: false,
+    }))
   }
-  function wave(s, z, pattern, n) {
-    const contacts = pattern.map((x, i) => {
-      // Players converge from different angles. Preserve the spacing of each front.
-      const side = x === 0 ? (random(s) > 0.5 ? 1 : -1) : Math.sign(x)
-      const offset =
-        (n % 2 === 0 ? 1 : -1) * side * (1.1 + random(s) * 1.35) * (pattern.length === 3 ? 0.53 : 1)
-      const origin = limit(x + offset, -6, 6)
-      const d = athlete(numbers[3 * n + i], origin, z + 2.1)
-      Object.assign(d, { zone: x, startX: origin, locked: false, aim: x, passed: false })
-      s.actors.push(d)
-      return d
+  function wave(s, z, contacts, zones) {
+    const depth = s.fronts.length
+    const reach = Math.min(depth ? z - s.fronts[depth - 1].z - 0.9 : 6.3, 6.3 - 1.6 * s.pressure)
+    contacts.forEach((d, i) => {
+      Object.assign(d, { zone: zones[i], aim: zones[i], locked: false, passed: false })
     })
-    const reach = Math.max(5.4, 6.3 - 0.18 * s.score)
-    s.fronts.push({ z, reach, contacts, locked: false, depth: n, beaten: false })
+    s.fronts.push({ z, reach, contacts, locked: false, depth, beaten: false })
   }
   function rush(s) {
     s.phase = "run"
@@ -46,39 +46,39 @@ const Game = (() => {
     s.tackler = 0
     s.outcome = ""
     s.done = false
-    s.speed = Math.min(12, 8.5 + s.score * 0.55)
+    s.pressure = Math.min(1, s.score / 8)
+    s.speed = 8.5 + 3 * s.pressure
     s.length = s.score === 0 ? 20 : s.score < 4 ? 30 : 40
-    s.actors = [{ ...athlete(28, 0, 0), lateral: 0, cutAt: -20 }]
+    const attack = lineup(offense, true)
+    const defenders = lineup(defense, false)
+    s.actors = [...attack, ...defenders]
+    Object.assign(attack[0], { lateral: 0, cutAt: -20 })
+    const side = random(s) < 0.5 ? -1 : 1
+    // Guards and tackles seal the front four. The center helps on a tackle.
+    s.blocks = defenders.slice(0, 4).map((d, i) => ({
+      blocker: attack[[2, 3, 5, 6][i]], defender: d,
+      seal: Math.sign(d.x) * (d.role === "DE" ? 4.65 : 1.05),
+    }))
+    s.help = s.blocks[side < 0 ? 1 : 2]
     s.fronts = []
-    const first = s.score === 0
-    const lanes = first ? [8.7, 16.5]
-      : s.score === 1 ? [9, 17.5, 26]
-      : s.length === 30 ? [8, 14, 20, 26]
-      : [8, 15, 22, 29, 36]
-    const m = random(s) < 0.5 ? -1 : 1
-    let prev = -1
-    lanes.forEach((z, n) => {
-      if (first) {
-        wave(s, z, opening[n], n)
-        return
-      }
-      // Denser fronts after two TDs. The last line always covers both sidelines.
-      const total = n === lanes.length - 1 ? 3 : s.score >= 2 ? 5 : formations.length
-      let pick = Math.floor(random(s) * total)
-      if (pick === prev) pick = (pick + 1) % total
-      prev = pick
-      wave(s, z + (random(s) - 0.5) * 0.6, formations[pick], n)
-    })
-    // #66 seals one rusher. Both are outside the live tackling fronts.
-    const blockSide = first ? m : s.fronts[0].contacts[0].zone < -4 ? 1 : -1
-    s.blockSide = blockSide
-    const tackle = athlete(66, 2.35 * blockSide, 2.55)
-    const edge = athlete(54, 4.5 * blockSide, 7.2)
-    s.block = [tackle, edge]
-    s.actors.push(tackle, edge)
+    const shift = s.score ? (random(s) - 0.5) * 2.6 : 0
+    const shell = s.score ? random(s) : 0
+    const deep = shell < 0.4 ? [0, side * 4.6] : shell < 0.7 ? [-3.7, 3.7] : [-1.8, 1.8]
+    // Pinch one linebacker toward the preferred gap, leaving room outside.
+    const pinch = s.score && random(s) < 0.35 + s.pressure * 0.5
+    const strong = random(s) < 0.65 ? Math.sign(s.tendencies[0]) || side : side
+    const width = pinch ? 2.65 + random(s) * 0.65 : 4.6
+    wave(s, 8.7, defenders.slice(4, 7), [
+      strong < 0 ? -width : -4.6, shift * 0.65, strong > 0 ? width : 4.6,
+    ])
+    const corners = s.score && random(s) < 0.5
+      ? [side * 1.65, -side * 4.3].sort((a, b) => a - b)
+      : [-3.82 - shift, 3.82 - shift]
+    wave(s, 0.5 * s.length + 4, defenders.slice(7, 9), corners)
+    wave(s, s.length - (s.score ? 3 : 1.2), defenders.slice(9), deep.sort((a, b) => a - b))
   }
   function create(seed = 1) {
-    const s = { seed: seed >>> 0, score: 0, lives: LIVES, tendencies: [0, 0, 0, 0, 0] }
+    const s = { seed: seed >>> 0, score: 0, lives: LIVES, tendencies: [0, 0, 0] }
     rush(s)
     s.phase = "ready"
     return s
@@ -86,17 +86,31 @@ const Game = (() => {
   function start(s) {
     if (s.phase === "ready") s.phase = "run"
   }
+  function move(a, x, z) {
+    a.vx = (x - a.x) * HZ
+    a.x = x
+    a.z = z
+  }
   function moveBlock(s, p) {
-    const [b, d] = s.block,
-      m = s.blockSide
-    const f = limit(p.z / 4.6, 0, 1)
-    b.held = d.held = f === 1
-    b.x = m * (2.35 + f * 1.12)
-    d.x = m * (4.5 - f * 0.48)
-    b.vx = b.held ? 0 : m * 2
-    d.vx = b.held ? 0 : -m
-    b.z = 2.55 + f * 2.45
-    d.z = 7.2 - f * 1.4
+    const contact = Math.min(1, p.z / 1.6)
+    const drive = limit((p.z - 1.6) / 3.4, 0, 1)
+    for (const { blocker: b, defender: d, seal } of s.blocks) {
+      const x = d.startX + (seal - d.startX) * drive
+      const z = LOS + 0.5 * contact + drive * (1.1 - s.pressure * 0.9)
+      move(b, b.startX + (x - Math.sign(x) * 0.35 - b.startX) * contact, z)
+      move(d, x, z + 1.5 - 0.65 * contact)
+      b.held = d.held = contact === 1
+    }
+    const [, qb, , , center] = s.actors
+    const help = s.help.defender
+    move(center, help.x * contact, s.help.blocker.z - 0.9 * contact)
+    center.held = help.held
+    move(qb, qb.startX - 3 * Math.min(p.z / 6, 1), qb.startZ + p.z * 0.1)
+    for (let i = 7; i < 11; i++) {
+      const a = s.actors[i]
+      const width = a.role === "TE" ? 5.8 : i === 10 ? 5.4 : 7.6
+      move(a, a.startX + (Math.sign(a.x) * width - a.startX) * drive, a.startZ + p.z * 0.76)
+    }
   }
   function finish(s, outcome, tackler = 0) {
     s.done = true
@@ -117,15 +131,16 @@ const Game = (() => {
     // defender pursues the projected cut while teammates contain the other gaps.
     const habit = s.tendencies[front.depth]
     const anticipation = Math.min(0.12, 0.055 + s.score * 0.012)
-    const projection = limit(runner.x + runner.lateral * anticipation + habit * 0.45, -EDGE, EDGE)
+    const projection = limit(runner.x + runner.lateral * anticipation + habit * (0.35 + 0.5 * s.pressure), -EDGE, EDGE)
     const pursuit = front.contacts.reduce((a, b) =>
       Math.abs(a.zone - projection) <= Math.abs(b.zone - projection) ? a : b,
     )
     front.locked = true
+    const range = 1.55 + 0.95 * s.pressure
     for (const d of front.contacts) {
       d.pursuing = s.score > 0 && d === pursuit
       const shift = d.pursuing
-        ? limit((projection - d.zone) * 0.78, -1.32, 1.32)
+        ? limit((projection - d.zone) * (0.8 + s.pressure * 0.18), -range, range)
         : limit((runner.x - d.zone) * 0.46, -0.82, 0.82)
       d.aim = limit(d.zone + shift, -EDGE, EDGE)
       d.locked = true
@@ -134,7 +149,7 @@ const Game = (() => {
   }
   function defend(s, p, front) {
     const ahead = front.z - p.z
-    if (ahead > 27 || ahead < -6) return
+    if (ahead < -6) return
     const { reach } = front
     if (!front.locked && ahead <= reach) commitFront(s, p, front)
     // Record only successful escapes. The next rush starts with a modest bias
@@ -147,8 +162,10 @@ const Game = (() => {
       if (d.passed) continue
       const previous = d.x
       // Close downfield as well as across the field.
-      d.z = front.z + limit(ahead * 0.23, -1.2, 2.1)
-      const approach = limit((ahead - reach) / 9, 0, 1)
+      // The secondary drops from its actual alignment before breaking on the ball.
+      const approach = limit((ahead - reach) / (front.z - reach), 0, 1)
+      const closing = front.z + limit(ahead * 0.23, -1.2, 2.1)
+      d.z = closing + (d.startZ - closing) * approach
       const from = d.startX * 0.62 + d.zone * 0.38
       if (!d.locked) d.x = from + (d.startX - from) * approach
       else {
@@ -187,12 +204,21 @@ const Game = (() => {
     // No time dilation or forward penalty on turns, including at the boundary.
     p.z = Math.min(s.length, (s.tick * s.speed) / HZ)
     moveBlock(s, p)
+    // An end can shed his block to the outside if the runner bounces too wide.
+    for (const { blocker, defender } of s.blocks) {
+      if (defender.role !== "DE" || Math.abs(p.z - defender.z) >= 0.65) continue
+      if (Math.sign(p.x) === Math.sign(defender.x) && Math.abs(p.x) >= Math.abs(defender.x)) {
+        blocker.held = defender.held = false
+        finish(s, "hit", defender.num)
+        return
+      }
+    }
     for (const f of s.fronts) {
       defend(s, p, f)
       if (s.done) return
     }
     if (p.z === s.length) finish(s, "td")
   }
-  return { HZ, LIVES, EDGE, CUT_SPEED, create, start, step }
+  return { LOS, HZ, LIVES, EDGE, CUT_SPEED, create, start, step }
 })()
 if (typeof module !== "undefined") module.exports = Game

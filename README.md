@@ -22,15 +22,21 @@ O camisa 28 avança sozinho. Você controla os cortes. Quando aparecerem as marc
 
 Cada touchdown vale um ponto e inicia outra corrida. Você começa a 20 jardas da end zone. A partir do primeiro TD, são 30 jardas. A partir do quarto, são 40. O ritmo aumenta entre corridas e se mantém durante cada jogada, inclusive nos cortes. Cada tackle custa uma das três vidas.
 
-Na primeira corrida, desvie do marcador central e volte por dentro. A defesa começa com duas linhas, passa para três após o primeiro TD, quatro após o segundo e cinco após o quarto. As formações passam a variar a partir da segunda corrida, inclusive na última linha.
+### Formação e bloqueios
 
-Depois do primeiro TD, um defensor de cada linha tenta antecipar o corte. Ele observa o deslocamento lateral e os lados por onde você escapou nessa partida. Os outros fecham espaços. O triângulo nos pés identifica quem está na perseguição. Essa memória é zerada quando você joga de novo.
+Cada jogada tem **11 contra 11**. Você controla o running back #28 a partir da entrega da bola, cinco jardas atrás da linha ofensiva. A faixa azul marca a linha de scrimmage. O ataque usa um quarterback, um running back, cinco jogadores de linha, um tight end e três recebedores.
+
+Os guards e tackles bloqueiam os quatro defensores da frente, com ajuda do center por dentro. Procure o espaço entre o guard e o tackle. Se tentar contornar o bloqueio muito por fora, o defensive end pode se soltar e derrubar o corredor.
+
+A defesa 4–3 mantém quatro jogadores de linha, três linebackers, dois cornerbacks e dois safeties em todas as corridas. Conforme você pontua, a linha cede menos terreno, os linebackers fecham os espaços preferidos e os defensores esperam mais para escolher o lado do bote. A pressão aumenta até o oitavo TD.
+
+Depois do primeiro TD, um defensor de cada grupo em cobertura tenta antecipar o corte. Ele observa o deslocamento lateral e os lados por onde você escapou nessa partida. Os outros fecham espaços. O triângulo nos pés identifica quem está na perseguição. Essa memória é zerada quando você joga de novo.
 
 ## Personalizar
 
 Em **Estilo**, escolha o uniforme, o estádio inicial e o clima. Use **Salvar** para confirmar. O navegador guarda as escolhas e o recorde local quando o armazenamento está disponível.
 
-- **Uniforme** — Selecione um dos 32 times de torcida ou escolha **Cores do jogo** para usar Aço, Fogo, Rubi ou Violeta. O corredor e o bloqueador usam o mesmo uniforme. A defesa pode vestir vermelho para contrastar com o ataque.
+- **Uniforme** — Selecione um dos 32 times de torcida ou escolha **Cores do jogo** para usar Aço, Fogo, Rubi ou Violeta. Todo o ataque usa o uniforme escolhido. A defesa pode vestir vermelho para contrastar com o ataque.
 - **Estádio** — A cada touchdown o jogo troca de estádio. Desmarque essa opção para permanecer no mesmo campo.
 - **Clima** — Em Auto, Ponte de Aço tem céu limpo, Porto Neon tem chuva e Pico Norte tem neve. Escolha um clima fixo para usá-lo em qualquer estádio. O clima muda apenas o visual.
 

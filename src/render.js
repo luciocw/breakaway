@@ -299,6 +299,11 @@ function createRenderer(field) {
         for (let k = 0; k <= size; k++) box(x - k, y - 8 * size + k, k * 2 + 1, 1, "#c5e7c0")
       }
     }
+    if (p.z < Game.LOS) {
+      const z = 12 - s.length + Game.LOS + 0.4
+      const left = X(-8, z)
+      box(left, Y(z), X(8, z) - left, 2, "#61cfffbd")
+    }
     // Inlaid end-zone lettering.
     box(0, back, W, line - back, deep)
     for (let y = back; y < line; y++) {
@@ -349,7 +354,7 @@ function createRenderer(field) {
   const spriteCache = new Map()
   const cold = ["#141936", "#1b2861", "#204698", "#2966bf", "#45c4fc", "#a7f5ff"]
   const away = ["#491731", "#902439", "#c53737", "#f5643a", "#ffb960", "#ffe2a5"]
-  function makeSprite(num, frame, lean, front, held, dive, lift, kit) {
+  function makeSprite(num, frame, lean, front, held, dive, lift, kit, attack = true) {
     const key = [
       num,
       frame,
@@ -358,13 +363,12 @@ function createRenderer(field) {
       +held,
       +dive,
       lift,
-      num === 28 || num === 66 ? kit.name : kit.awayRed ? "red" : "blue",
+      attack ? kit.name : kit.awayRed ? "red" : "blue",
     ].join("/")
     if (spriteCache.has(key)) return spriteCache.get(key)
     let ox = c
     c = tile(70, 72)
-    let attack = num === 28 || num === 66,
-      hero = num === 28,
+    let hero = num === 28,
       pal = attack ? kit.jersey : kit.awayRed ? away : cold,
       trim = attack ? kit.trim : kit.awayRed ? "#ffe562" : "#48f9df",
       glove = attack ? kit.trim : kit.awayRed ? "#ffd558" : "#48f9eb"
@@ -549,11 +553,11 @@ function createRenderer(field) {
     const z = a.z + 12 - s.length,
       x = X(a.x, z),
       y = Y(z),
-      k = clamp(vscale(z), 0.52, 1.12) * (s.block.includes(a) ? 1.06 : 1)
+      k = clamp(vscale(z), 0.52, 1.12) * (i === 0 ? 1 : 0.80)
     const step = tm * (i === 0 ? 0.43 : 0.34) + i * 2
-    const frame = a.down ? 5 : floor(step) % 8
+    const frame = a.down ? 5 : !s.tick || a.held ? 0 : floor(step) % 8
     const lean = a.down ? a.sign : abs(a.vx) > 0.75 ? Math.sign(a.vx) : 0
-    const facing = a.num !== 66 && i !== 0 && (!a.passed || a.down)
+    const facing = !a.attack && (!a.passed || a.down)
     return { a, x, y, k, i, step, frame, lean, facing }
   }
   function base(v, tm) {
@@ -619,7 +623,7 @@ function createRenderer(field) {
     let hop = win ? r(sin(PI * clamp((age - 7) / 26)) * 12) : 0
     const caught = s.tackler && (i === 0 || a.num === s.tackler)
     const dive = a.down || a.num === s.tackler
-    const img = makeSprite(a.num, win ? 2 : frame, win ? 0 : lean, facing, hold, dive, lift, style.kit)
+    const img = makeSprite(a.num, win ? 2 : frame, win ? 0 : lean, facing, hold, dive, lift, style.kit, a.attack)
     const cutting = i === 0 && !s.done && s.tick - a.cutAt < 16 && lean !== 0
     if (cutting) kickUp(x, y, s.tick - a.cutAt, lean, style.weather)
     if (i === 0 && !s.done && s.tick > 0 && style.weather !== "clear") {
@@ -692,10 +696,10 @@ function createRenderer(field) {
       .sort((a, b) => b.a.z - a.a.z)
     for (const p of actors) base(p, tm)
     for (const p of actors) person(p, s, tm, style)
-    const t = s.actors[0].z - 4.6
+    const t = s.actors[0].z - 1.6
     if (t >= 0 && t < 1.6) {
       const q = t / 1.6,
-        o = actors.find((v) => v.a.num === 66)
+        o = actors.find((v) => v.a === s.help.blocker)
       for (let k = 0; k < 8; k++) {
         let a = (k * PI) / 4
         box(o.x + cos(a) * 22 * q, o.y - 33 + sin(a) * 17 * q, 3, 2, k % 2 ? paper : gold)

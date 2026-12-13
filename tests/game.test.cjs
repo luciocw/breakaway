@@ -1,6 +1,6 @@
 const { test } = require("node:test")
 const assert = require("node:assert/strict")
-const { create, start, step, HZ, CUT_SPEED } = require("../src/game.js")
+const { create, start, step, HZ, CUT_SPEED, LOS } = require("../src/game.js")
 
 function play(seed = 1) {
   const s = create(seed)
@@ -47,6 +47,7 @@ test("A aproximação do defensor e os cortes não mudam a velocidade de avanço
 function openingRoute(s, side = 1) {
   if (s.tick >= 26 && s.tick < 38) return side
   if (s.tick >= 80 && s.tick < 92) return -side
+  if (s.tick >= 109 && s.tick < 121) return side
   return 0
 }
 test("Um toque isolado não basta para marcar o primeiro TD.", () => {
@@ -57,7 +58,7 @@ test("Um toque isolado não basta para marcar o primeiro TD.", () => {
     assert.ok(s.fronts[0].beaten)
   }
 })
-test("Dois cortes vencem a defesa e uma nova corrida começa sem menu.", () => {
+test("Três cortes vencem a defesa e uma nova corrida começa sem menu.", () => {
   const s = play()
   run(s, openingRoute)
   assert.equal(s.phase, "score")
@@ -73,11 +74,30 @@ test("Dois cortes vencem a defesa e uma nova corrida começa sem menu.", () => {
   assert.equal(s.score, 1)
   assert.equal(s.lives, 2)
 })
+test("O RB recebe a bola atrás de cinco linemen e os bloqueios abrem os espaços internos.", () => {
+  const s = play()
+  const line = s.actors.filter((a) => ["LT", "LG", "C", "RG", "RT"].includes(a.role))
+  assert.equal(line.length, 5)
+  assert.equal(s.actors[0].role, "RB")
+  assert.equal(LOS - s.actors[0].z, 5)
+  assert.ok(line.every((a) => a.attack && a.z === LOS))
+  assert.equal(s.actors.filter((a) => a.attack && a.z === LOS).length, 7)
+  assert.ok(s.actors.filter((a) => !a.attack).every((a) => a.z > LOS))
+  for (let i = 0; i < 36; i++) step(s, openingRoute(s))
+  assert.equal(s.blocks.length, 4)
+  for (const { blocker, defender } of s.blocks) {
+    assert.ok(blocker.attack && !defender.attack)
+    assert.ok(blocker.held && defender.held)
+    assert.ok(Math.hypot(blocker.x - defender.x, blocker.z - defender.z) < 1)
+    assert.ok(Math.abs(defender.x - s.actors[0].x) > 0.8)
+  }
+})
 test("Ficar encostado em uma lateral não dá pontos.", () => {
   for (const d of [-1, 1]) {
     const s = play()
     run(s, () => d)
     assert.equal(s.phase, "hit")
+    assert.equal(s.actors.find((a) => a.num === s.tackler).role, "DE")
     assert.equal(s.score, 0)
   }
 })
@@ -100,9 +120,19 @@ function chooseGap(s, front) {
 test("Há caminhos livres até após atingir a velocidade máxima.", () => {
   for (let seed = 1; seed <= 50; seed++) {
     const s = play(seed)
+    let reach = Infinity
     for (let td = 1; td <= 12; td++) {
-      assert.equal(s.fronts.length, td === 1 ? 2 : td === 2 ? 3 : td <= 4 ? 4 : 5)
-      assert.ok(s.actors.every((actor) => Number.isInteger(actor.num)))
+      assert.equal(s.fronts.length, 3)
+      assert.equal(s.actors.filter((a) => a.attack).length, 11)
+      const defense = s.actors.filter((a) => !a.attack)
+      assert.equal(defense.length, 11)
+      assert.equal(new Set(s.actors.map((a) => a.num)).size, 22)
+      assert.deepEqual(
+        new Set([...s.blocks.map((b) => b.defender), ...s.fronts.flatMap((f) => f.contacts)]),
+        new Set(defense),
+      )
+      if (td <= 9) assert.ok(s.fronts[0].reach < reach)
+      reach = s.fronts[0].reach
       let target = 0,
         seen = null
       run(s, (s) => {
@@ -116,7 +146,7 @@ test("Há caminhos livres até após atingir a velocidade máxima.", () => {
       })
       assert.equal(s.score, td, "seed " + seed + " · TD " + td)
       assert.equal(s.lives, 3)
-      assert.ok(s.speed <= 12)
+      assert.ok(s.speed <= 11.5)
       advance(s)
     }
   }
@@ -165,5 +195,5 @@ test("As tendências de fuga valem só para a partida em andamento", () => {
   assert.ok(
     a.fronts[0].contacts.find((d) => d.pursuing).aim > b.fronts[0].contacts.find((d) => d.pursuing).aim,
   )
-  assert.deepEqual(play().tendencies, [0, 0, 0, 0, 0])
+  assert.deepEqual(play().tendencies, [0, 0, 0])
 })
