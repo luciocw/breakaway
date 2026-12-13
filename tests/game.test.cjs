@@ -44,9 +44,22 @@ test("A aproximação do defensor e os cortes não mudam a velocidade de avanço
   assert.ok(a.fronts[0].locked)
   assert.ok(b.actors[0].vx < 0)
 })
-test("Um corte escapa do primeiro marcador e uma nova corrida começa sem menu.", () => {
+function openingRoute(s, side = 1) {
+  if (s.tick >= 26 && s.tick < 38) return side
+  if (s.tick >= 80 && s.tick < 92) return -side
+  return 0
+}
+test("Um toque isolado não basta para marcar o primeiro TD.", () => {
+  for (const side of [-1, 1]) {
+    const s = play()
+    run(s, (s) => (s.tick >= 26 && s.tick < 38 ? side : 0))
+    assert.equal(s.phase, "hit")
+    assert.ok(s.fronts[0].beaten)
+  }
+})
+test("Dois cortes vencem a defesa e uma nova corrida começa sem menu.", () => {
   const s = play()
-  run(s, (s) => (s.tick >= 26 && s.tick < 38 ? 1 : 0))
+  run(s, openingRoute)
   assert.equal(s.phase, "score")
   assert.equal(s.score, 1)
   assert.equal(s.tick, Math.ceil((20 * HZ) / 8.5))
@@ -88,6 +101,8 @@ test("Há caminhos livres até após atingir a velocidade máxima.", () => {
   for (let seed = 1; seed <= 50; seed++) {
     const s = play(seed)
     for (let td = 1; td <= 12; td++) {
+      assert.equal(s.fronts.length, td === 1 ? 2 : td === 2 ? 3 : td <= 4 ? 4 : 5)
+      assert.ok(s.actors.every((actor) => Number.isInteger(actor.num)))
       let target = 0,
         seen = null
       run(s, (s) => {
@@ -101,7 +116,7 @@ test("Há caminhos livres até após atingir a velocidade máxima.", () => {
       })
       assert.equal(s.score, td, "seed " + seed + " · TD " + td)
       assert.equal(s.lives, 3)
-      assert.ok(s.speed <= 11.5)
+      assert.ok(s.speed <= 12)
       advance(s)
     }
   }
@@ -109,11 +124,12 @@ test("Há caminhos livres até após atingir a velocidade máxima.", () => {
 
 test("O marcador antecipa o corte e mantém o alvo depois de se comprometer", () => {
   const s = play()
-  run(s, (s) => (s.tick >= 26 && s.tick < 38 ? 1 : 0))
+  run(s, openingRoute)
   advance(s)
   const [front] = s.fronts
+  s.actors[0].x = front.contacts[1].zone
   // Same position and previous escapes. Only the lateral velocity changes.
-  while (front.z - s.actors[0].z > 6.6 + s.speed / HZ) step(s, 0)
+  while (front.z - s.actors[0].z > front.reach + s.speed / HZ) step(s, 0)
   const a = structuredClone(s),
     b = structuredClone(s)
   a.actors[0].lateral = -4
@@ -136,17 +152,18 @@ test("O marcador antecipa o corte e mantém o alvo depois de se comprometer", ()
 test("As tendências de fuga valem só para a partida em andamento", () => {
   const a = play(),
     b = play()
-  run(a, (s) => (s.tick >= 26 && s.tick < 38 ? 1 : 0))
-  run(b, (s) => (s.tick >= 26 && s.tick < 38 ? -1 : 0))
+  run(a, openingRoute)
+  run(b, (s) => openingRoute(s, -1))
   advance(a)
   advance(b)
   assert.ok(a.tendencies[0] > 0 && b.tendencies[0] < 0)
-  while (!a.fronts[0].locked) {
+  a.actors[0].x = b.actors[0].x = a.fronts[0].contacts[1].zone
+  while (!a.fronts[0].locked && a.phase === "run") {
     step(a, 0)
     step(b, 0)
   }
   assert.ok(
     a.fronts[0].contacts.find((d) => d.pursuing).aim > b.fronts[0].contacts.find((d) => d.pursuing).aim,
   )
-  assert.deepEqual(play().tendencies, [0, 0, 0, 0])
+  assert.deepEqual(play().tendencies, [0, 0, 0, 0, 0])
 })

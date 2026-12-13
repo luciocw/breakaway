@@ -5,16 +5,17 @@ const Game = (() => {
     LIVES = 3,
     EDGE = 5.5,
     CUT_SPEED = 11.7
+  const opening = [[0], [-3.82, 3.82]]
   const formations = [
-    [-4.9, 4.9],
-    [-5, 0, 5],
-    [-2.7, 2.7],
-    [-5.2, -1.5, 3.2],
-    [-3.2, 1.5, 5.2],
-    [-4.9, 1.1],
-    [-1.1, 4.9],
-    [-3.7, 0, 3.7],
+    [-4, 0, 4],
+    [-5, -1.8, 3.2],
+    [-3.2, 1.8, 5],
+    [-4.5, -0.9, 4],
+    [-4, 0.9, 4.5],
+    [-4.2, 2.3],
+    [-2.3, 4.2],
   ]
+  const numbers = [21, 32, 25, 59, 94, 23, 72, 87, 33, 45, 19, 57, 31, 42, 96]
   const limit = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
   function random(s) {
     s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0
@@ -30,12 +31,13 @@ const Game = (() => {
       const offset =
         (n % 2 === 0 ? 1 : -1) * side * (1.1 + random(s) * 1.35) * (pattern.length === 3 ? 0.53 : 1)
       const origin = limit(x + offset, -6, 6)
-      const d = athlete([21, 32, 25, 59, 94, 23, 72, 87, 33, 45, 19, 57][3 * n + i], origin, z + 2.1)
+      const d = athlete(numbers[3 * n + i], origin, z + 2.1)
       Object.assign(d, { zone: x, startX: origin, locked: false, aim: x, passed: false })
       s.actors.push(d)
       return d
     })
-    s.fronts.push({ z, contacts, locked: false, depth: n, beaten: false })
+    const reach = Math.max(5.4, 6.3 - 0.18 * s.score)
+    s.fronts.push({ z, reach, contacts, locked: false, depth: n, beaten: false })
   }
   function rush(s) {
     s.phase = "run"
@@ -44,26 +46,28 @@ const Game = (() => {
     s.tackler = 0
     s.outcome = ""
     s.done = false
-    s.speed = Math.min(11.5, 8.5 + s.score * 0.35)
+    s.speed = Math.min(12, 8.5 + s.score * 0.55)
     s.length = s.score === 0 ? 20 : s.score < 4 ? 30 : 40
     s.actors = [{ ...athlete(28, 0, 0), lateral: 0, cutAt: -20 }]
     s.fronts = []
     const first = s.score === 0
-    const lanes = s.length === 20 ? [8.7, 16.5] : s.length === 30 ? [9, 17.5, 26] : [9, 18, 27, 36]
+    const lanes = first ? [8.7, 16.5]
+      : s.score === 1 ? [9, 17.5, 26]
+      : s.length === 30 ? [8, 14, 20, 26]
+      : [8, 15, 22, 29, 36]
     const m = random(s) < 0.5 ? -1 : 1
     let prev = -1
     lanes.forEach((z, n) => {
       if (first) {
-        wave(s, z, n === 0 ? [0] : formations[0], n)
+        wave(s, z, opening[n], n)
         return
       }
-      const total = s.score < 3 ? 7 : formations.length
+      // Denser fronts after two TDs. The last line always covers both sidelines.
+      const total = n === lanes.length - 1 ? 3 : s.score >= 2 ? 5 : formations.length
       let pick = Math.floor(random(s) * total)
       if (pick === prev) pick = (pick + 1) % total
-      // Give each rush an edge defender so hugging one sideline isn't a strategy.
-      if (n === lanes.length - 1) pick = s.score >= 3 ? 1 : 0
       prev = pick
-      wave(s, z, formations[pick], n)
+      wave(s, z + (random(s) - 0.5) * 0.6, formations[pick], n)
     })
     // #66 seals one rusher. Both are outside the live tackling fronts.
     const blockSide = first ? m : s.fronts[0].contacts[0].zone < -4 ? 1 : -1
@@ -74,7 +78,7 @@ const Game = (() => {
     s.actors.push(tackle, edge)
   }
   function create(seed = 1) {
-    const s = { seed: seed >>> 0, score: 0, lives: LIVES, tendencies: [0, 0, 0, 0] }
+    const s = { seed: seed >>> 0, score: 0, lives: LIVES, tendencies: [0, 0, 0, 0, 0] }
     rush(s)
     s.phase = "ready"
     return s
@@ -131,7 +135,7 @@ const Game = (() => {
   function defend(s, p, front) {
     const ahead = front.z - p.z
     if (ahead > 27 || ahead < -6) return
-    const reach = 6.6
+    const { reach } = front
     if (!front.locked && ahead <= reach) commitFront(s, p, front)
     // Record only successful escapes. The next rush starts with a modest bias
     // toward the side the runner actually used at this depth.

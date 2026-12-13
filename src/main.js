@@ -10,7 +10,7 @@ try {
   const value = Number(localStorage.getItem(recordKey))
   if (Number.isSafeInteger(value) && value > 0) best = value
 } catch {}
-let state = Game.create(),
+let state = Game.create(Math.random() * 4294967296),
   paused = false,
   previousBest = best
 let lastFrame = performance.now(),

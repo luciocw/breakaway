@@ -22,6 +22,8 @@ O camisa 28 avança sozinho. Você controla os cortes. Quando aparecerem as marc
 
 Cada touchdown vale um ponto e inicia outra corrida. Você começa a 20 jardas da end zone. A partir do primeiro TD, são 30 jardas. A partir do quarto, são 40. O ritmo aumenta entre corridas e se mantém durante cada jogada, inclusive nos cortes. Cada tackle custa uma das três vidas.
 
+Na primeira corrida, desvie do marcador central e volte por dentro. A defesa começa com duas linhas, passa para três após o primeiro TD, quatro após o segundo e cinco após o quarto. As formações passam a variar a partir da segunda corrida, inclusive na última linha.
+
 Depois do primeiro TD, um defensor de cada linha tenta antecipar o corte. Ele observa o deslocamento lateral e os lados por onde você escapou nessa partida. Os outros fecham espaços. O triângulo nos pés identifica quem está na perseguição. Essa memória é zerada quando você joga de novo.
 
 ## Personalizar
