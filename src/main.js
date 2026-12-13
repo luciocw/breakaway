@@ -58,7 +58,10 @@ $("sound").onclick = () => {
   audio.resume()
   $("sound").setAttribute("aria-pressed", String(enabled))
   $("sound").setAttribute("aria-label", enabled ? "Desativar som" : "Ativar som")
-  $("speaker").setAttribute("d", enabled ? "M16 7Q21 12 16 17 M19 4Q27 12 19 20" : "M16 9l6 6m0-6l-6 6")
+  $("speaker").setAttribute(
+    "d",
+    enabled ? "M16 7Q21 12 16 17 M19 4Q27 12 19 20" : "M16 9l6 6m0-6l-6 6",
+  )
   note(600, 0.16, 1.55)
 }
 function active() {
@@ -86,7 +89,8 @@ function sync() {
   $("hearts").setAttribute("aria-label", lives === 1 ? "1 vida" : lives + " vidas")
   Array.from($("hearts").children).forEach((h, i) => h.classList.toggle("lost", i >= lives))
   $("pause").disabled = !active()
-  $("pad").hidden = !active()
+  $("pad").hidden = $("match").hidden = !active()
+  $("formation").textContent = state.formation
   $("launch").hidden = active()
   if (phase === "run") style = customizer.styleFor(score)
   $("start").textContent = phase === "over" ? "JOGAR DE NOVO" : "JOGAR"
@@ -174,6 +178,21 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) loseFocus()
 })
 
+const commands = { Space: "spin", ArrowUp: "hurdle", KeyW: "hurdle", ArrowDown: "arm", KeyS: "arm" }
+const labels = { spin: "GIRO", hurdle: "SALTO", arm: "BRAÇO" }
+function special(kind) {
+  if (!paused && Game.action(state, kind))
+    note(kind === "arm" ? 180 : 410, 0.12, kind === "spin" ? 0.5 : 2)
+}
+for (const kind of Object.keys(labels)) {
+  $(kind).onpointerdown = (e) => {
+    e.preventDefault()
+    special(kind)
+  }
+  $(kind).onclick = (e) => {
+    if (!e.detail) special(kind)
+  }
+}
 const directions = { ArrowLeft: -1, ArrowRight: 1, KeyA: -1, KeyD: 1 }
 window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return
@@ -186,7 +205,10 @@ window.addEventListener("keydown", (e) => {
     return
   }
   if (paused) return
-  if (directions[e.code]) {
+  if (active() && commands[e.code]) {
+    e.preventDefault()
+    if (!e.repeat) special(commands[e.code])
+  } else if (directions[e.code]) {
     e.preventDefault()
     if (!e.repeat) {
       if (state.phase === "ready") begin()
@@ -222,21 +244,44 @@ for (const [id, direction] of [
 
 field.onpointerdown = (e) => {
   if (paused || drag || state.phase === "over") return
+  const running = state.phase === "run"
   if (!active()) begin()
   field.setPointerCapture(e.pointerId)
   minimumCut = 0
-  drag = { id: e.pointerId, start: e.clientX, x: e.clientX, origin: state.actors[0].x }
+  drag = {
+    tap: running,
+    y: e.clientY,
+    time: e.timeStamp,
+    id: e.pointerId,
+    start: e.clientX,
+    x: e.clientX,
+    origin: state.actors[0].x,
+  }
   target = drag.origin
 }
 field.onpointermove = (e) => {
   if (!drag || drag.id !== e.pointerId) return
+  const dx = Math.abs(e.clientX - drag.start),
+    dy = e.clientY - drag.y
+  if (!drag.horizontal && Math.abs(dy) > 26 && Math.abs(dy) > dx * 1.3) {
+    special(dy < 0 ? "hurdle" : "arm")
+    drag = target = null
+    return
+  }
+  if (dx > 10) drag.horizontal = true
+  if (dx > 6 || Math.abs(dy) > 6) drag.tap = false
   drag.x = e.clientX
   target = Math.max(
     -Game.EDGE,
     Math.min(Game.EDGE, drag.origin + ((e.clientX - drag.start) * 17) / field.clientWidth),
   )
 }
-field.onpointerup = field.onlostpointercapture = (e) => {
+field.onpointerup = (e) => {
+  if (drag?.id !== e.pointerId) return
+  if (drag.tap && e.timeStamp - drag.time < 240) special("spin")
+  drag = null
+}
+field.onlostpointercapture = (e) => {
   if (drag?.id === e.pointerId) drag = null
 }
 field.onpointercancel = (e) => {
@@ -261,6 +306,7 @@ function step() {
     target = null
     minimumCut = 0
     if (drag && state.phase === "run") {
+      drag.tap = false
       drag.start = drag.x
       drag.origin = state.actors[0].x
     }
@@ -277,6 +323,22 @@ function display() {
         ? state.score + (state.score === 1 ? " TD" : " TDs")
         : meter + (meter === 1 ? " JARDA" : " JARDAS")
     $("distance").textContent = meter === 0 ? "NA PARTIDA" : "ATÉ O TD"
+  }
+  if (active()) {
+    const last = state.escape
+    const message = last && state.tick - last.tick < 30 ? labels[last.kind] + "!" : ""
+    if ($("play").textContent !== message) $("play").textContent = message
+    for (const kind of Object.keys(labels)) {
+      const button = $(kind)
+      const remaining = Math.max(0, state.readyAt[kind] - state.tick)
+      const hint = remaining
+        ? (remaining / Game.HZ).toFixed(1) + "s"
+        : { spin: "ESPAÇO", hurdle: "↑", arm: "↓" }[kind]
+      if (button.lastElementChild.textContent !== hint) button.lastElementChild.textContent = hint
+      button.classList.toggle("on", state.skill?.kind === kind)
+      button.classList.toggle("busy", remaining > 0)
+      button.style.setProperty("--charge", (1 - remaining / Game.moves[kind].cooldown) * 100 + "%")
+    }
   }
   const direction = steer()
   $("left").classList.toggle("pressed", direction < 0)

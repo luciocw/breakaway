@@ -8,18 +8,30 @@ const Game = (() => {
   const LOS = 5
   // Initial alignment, in yards from the handoff. Seven on the line, four backs.
   const offense = [
-    [28, "RB", 0, 0], [12, "QB", -1.5, 1.3],
-    [74, "LT", -3.4, LOS], [66, "LG", -1.7, LOS], [60, "C", 0, LOS],
-    [65, "RG", 1.7, LOS], [79, "RT", 3.4, LOS],
-    [81, "WR", -7, LOS], [88, "TE", 5.1, LOS],
-    [17, "WR", 7, 3.3], [11, "WR", -5.2, 3.1],
+    [28, "RB", 0, 0],
+    [12, "QB", -1.5, 1.3],
+    [74, "LT", -3.4, LOS],
+    [66, "LG", -1.7, LOS],
+    [60, "C", 0, LOS],
+    [65, "RG", 1.7, LOS],
+    [79, "RT", 3.4, LOS],
+    [81, "WR", -7, LOS],
+    [88, "TE", 5.1, LOS],
+    [17, "WR", 7, 3.3],
+    [11, "WR", -5.2, 3.1],
   ]
   const defense = [
-    [90, "DE", -4, 6.5], [96, "DT", -1.2, 6.5],
-    [95, "DT", 1.2, 6.5], [91, "DE", 4, 6.5],
-    [54, "LB", -3.6, 9.5], [52, "LB", 0, 10], [58, "LB", 3.6, 9.5],
-    [21, "CB", -6.6, 11], [23, "CB", 6.6, 11],
-    [31, "SS", -2.8, 15], [32, "FS", 2.8, 17],
+    [90, "DE", -4, 6.5],
+    [96, "DT", -1.2, 6.5],
+    [95, "DT", 1.2, 6.5],
+    [91, "DE", 4, 6.5],
+    [54, "LB", -3.6, 9.5],
+    [52, "LB", 0, 10],
+    [58, "LB", 3.6, 9.5],
+    [21, "CB", -6.6, 11],
+    [23, "CB", 6.6, 11],
+    [31, "SS", -2.8, 15],
+    [32, "FS", 2.8, 17],
   ]
   const limit = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
   function random(s) {
@@ -28,7 +40,17 @@ const Game = (() => {
   }
   function lineup(team, attack) {
     return team.map(([num, role, x, z]) => ({
-      num, role, attack, x, z, startX: x, startZ: z, vx: 0, down: false, sign: 0, held: false,
+      num,
+      role,
+      attack,
+      x,
+      z,
+      startX: x,
+      startZ: z,
+      vx: 0,
+      down: false,
+      sign: 0,
+      held: false,
     }))
   }
   function wave(s, z, contacts, zones) {
@@ -38,6 +60,80 @@ const Game = (() => {
       Object.assign(d, { zone: zones[i], aim: zones[i], locked: false, passed: false })
     })
     s.fronts.push({ z, reach, contacts, locked: false, depth, beaten: false })
+  }
+  // Keep jersey identities stable. Substitutions change both assignment and alignment.
+  const packages = ["4–3", "3–4", "Nickel", "Dime", "Goal Line"]
+  function align(s) {
+    s.formation = packages[s.score % packages.length]
+    const team = lineup(defense, false)
+    function place(i, role, x, z) {
+      Object.assign(team[i], { role, x, z, startX: x, startZ: z })
+    }
+    if (s.formation === "3–4") {
+      place(1, "DT", 0, 6.5)
+      place(2, "LB", 1.6, 10)
+      place(5, "LB", -1.6, 10)
+    } else if (s.formation === "Goal Line") {
+      place(1, "DT", -2, 6.5)
+      place(2, "DT", 2, 6.5)
+      place(9, "DT", 0, 6.5)
+      place(10, "FS", 0, 13)
+    } else if (s.formation === "Nickel" || s.formation === "Dime") {
+      place(4, "CB", -5, 8.5)
+      if (s.formation === "Dime") place(6, "CB", 5, 8.5)
+    }
+    return team
+  }
+  const moves = {
+    spin: { duration: 24, cooldown: 180 },
+    hurdle: { duration: 34, cooldown: 90 },
+    arm: { duration: 19, cooldown: 105 },
+  }
+  function action(s, kind) {
+    if (s.phase !== "run" || s.skill || !Object.hasOwn(s.readyAt, kind) || s.tick < s.readyAt[kind])
+      return false
+    const p = s.actors[0]
+    const nearest = s.actors
+      .filter((d) => !d.attack && !d.down && (!d.held || d.role === "DE"))
+      .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]
+    const side = Math.sign((nearest?.x ?? p.x) - p.x) || Math.sign(p.vx) || 1
+    s.skill = { kind, side, start: s.tick, used: false, duration: moves[kind].duration }
+    s.readyAt[kind] = s.tick + moves[kind].cooldown
+    return true
+  }
+  function contact(s, p, d) {
+    const skill = s.skill
+    const age = skill && s.tick - skill.start
+    const dx = d.x - p.x
+    const low = d.low
+    const escapes =
+      skill &&
+      !skill.used &&
+      (low
+        ? skill.kind === "hurdle" && age >= 6 && age <= 28
+        : (skill.kind === "spin" &&
+            age >= 3 &&
+            age <= 20 &&
+            (Math.abs(dx) > 0.22 || Math.abs(d.vx) > 1)) ||
+          (skill.kind === "arm" && age >= 2 && age <= 15 && dx * skill.side > 0.42))
+    if (!escapes) return finish(s, "hit", d.num)
+    skill.used = true
+    d.passed = d.down = true
+    d.passedAt = s.tick - (low ? 9 : 0)
+    d.sign = Math.sign(dx) || skill.side
+    d.chasing = false
+    s.escape = { kind: skill.kind, tick: s.tick }
+  }
+  function chase(s, p, d) {
+    const dx = p.x - d.x,
+      dz = p.z - d.z
+    const distance = Math.hypot(dx, dz)
+    // A nearby trailer can close during a special move. Straight cuts cost no speed.
+    const burst = s.skill && distance < 2.6 ? 0.32 : 0
+    const speed = s.speed * (burst + 0.92 + 0.07 * s.pressure + (d.role === "CB" ? 0.01 : 0))
+    const stride = Math.min(1, speed / HZ / (distance || 1))
+    move(d, d.x + dx * stride, d.z + dz * stride)
+    if (p.z - d.z < 0.75 && Math.abs(p.x - d.x) < 0.95) contact(s, p, d)
   }
   function rush(s) {
     s.phase = "run"
@@ -50,16 +146,24 @@ const Game = (() => {
     s.speed = 8.5 + 3 * s.pressure
     s.length = s.score === 0 ? 20 : s.score < 4 ? 30 : 40
     const attack = lineup(offense, true)
-    const defenders = lineup(defense, false)
+    s.skill = s.escape = null
+    s.readyAt = { spin: 0, hurdle: 0, arm: 0 }
+    const defenders = align(s)
+    if (s.formation === "Goal Line") s.length = 20
     s.actors = [...attack, ...defenders]
     Object.assign(attack[0], { lateral: 0, cutAt: -20 })
     const side = random(s) < 0.5 ? -1 : 1
-    // Guards and tackles seal the front four. The center helps on a tackle.
-    s.blocks = defenders.slice(0, 4).map((d, i) => ({
-      blocker: attack[[2, 3, 5, 6][i]], defender: d,
-      seal: Math.sign(d.x) * (d.role === "DE" ? 4.65 : 1.05),
+    const line = defenders
+      .filter((d) => d.role === "DT" || d.role === "DE")
+      .sort((a, b) => a.x - b.x)
+    const blockers =
+      line.length === 5 ? [2, 3, 4, 5, 6] : line.length === 3 ? [2, 4, 6] : [2, 3, 5, 6]
+    s.blocks = line.map((d, i) => ({
+      blocker: attack[blockers[i]],
+      defender: d,
+      seal: Math.sign(d.x) * (d.role === "DE" ? 4.65 : line.length === 5 ? 1.55 : 1.05),
     }))
-    s.help = s.blocks[side < 0 ? 1 : 2]
+    s.help = s.blocks[line.length === 4 && side > 0 ? 2 : 1]
     s.fronts = []
     const shift = s.score ? (random(s) - 0.5) * 2.6 : 0
     const shell = s.score ? random(s) : 0
@@ -69,13 +173,26 @@ const Game = (() => {
     const strong = random(s) < 0.65 ? Math.sign(s.tendencies[0]) || side : side
     const width = pinch ? 2.65 + random(s) * 0.65 : 4.6
     wave(s, 8.7, defenders.slice(4, 7), [
-      strong < 0 ? -width : -4.6, shift * 0.65, strong > 0 ? width : 4.6,
+      strong < 0 ? -width : -4.6,
+      shift * 0.65,
+      strong > 0 ? width : 4.6,
     ])
-    const corners = s.score && random(s) < 0.5
-      ? [side * 1.65, -side * 4.3].sort((a, b) => a - b)
-      : [-3.82 - shift, 3.82 - shift]
-    wave(s, 0.5 * s.length + 4, defenders.slice(7, 9), corners)
-    wave(s, s.length - (s.score ? 3 : 1.2), defenders.slice(9), deep.sort((a, b) => a - b))
+    const corners =
+      s.score && random(s) < 0.5
+        ? [side * 1.65, -side * 4.3].sort((a, b) => a - b)
+        : [-3.82 - shift, 3.82 - shift]
+    const middle = 0.5 * s.length + 4
+    if (line.length === 3) {
+      wave(s, middle, [defenders[7], defenders[2], defenders[8]], [-4.4, shift, 4.4])
+    } else wave(s, middle, defenders.slice(7, 9), corners)
+    if (line.length === 5) wave(s, s.length - 1.2, [defenders[10]], [shift])
+    else
+      wave(
+        s,
+        s.length - (s.score ? 3 : 1.2),
+        defenders.slice(9),
+        deep.sort((a, b) => a - b),
+      )
   }
   function create(seed = 1) {
     const s = { seed: seed >>> 0, score: 0, lives: LIVES, tendencies: [0, 0, 0] }
@@ -95,6 +212,7 @@ const Game = (() => {
     const contact = Math.min(1, p.z / 1.6)
     const drive = limit((p.z - 1.6) / 3.4, 0, 1)
     for (const { blocker: b, defender: d, seal } of s.blocks) {
+      if (d.passed) continue
       const x = d.startX + (seal - d.startX) * drive
       const z = LOS + 0.5 * contact + drive * (1.1 - s.pressure * 0.9)
       move(b, b.startX + (x - Math.sign(x) * 0.35 - b.startX) * contact, z)
@@ -103,8 +221,15 @@ const Game = (() => {
     }
     const [, qb, , , center] = s.actors
     const help = s.help.defender
-    move(center, help.x * contact, s.help.blocker.z - 0.9 * contact)
-    center.held = help.held
+    if (s.blocks.length === 4) {
+      move(center, help.x * contact, s.help.blocker.z - 0.9 * contact)
+      center.held = help.held
+    } else if (s.blocks.length === 3) {
+      for (const guard of [s.actors[3], s.actors[5]]) {
+        move(guard, guard.startX * (1 - 0.38 * contact), center.z - 0.35 * contact)
+        guard.held = center.held
+      }
+    }
     move(qb, qb.startX - 3 * Math.min(p.z / 6, 1), qb.startZ + p.z * 0.1)
     for (let i = 7; i < 11; i++) {
       const a = s.actors[i]
@@ -131,14 +256,19 @@ const Game = (() => {
     // defender pursues the projected cut while teammates contain the other gaps.
     const habit = s.tendencies[front.depth]
     const anticipation = Math.min(0.12, 0.055 + s.score * 0.012)
-    const projection = limit(runner.x + runner.lateral * anticipation + habit * (0.35 + 0.5 * s.pressure), -EDGE, EDGE)
+    const projection = limit(
+      runner.x + runner.lateral * anticipation + habit * (0.35 + 0.5 * s.pressure),
+      -EDGE,
+      EDGE,
+    )
     const pursuit = front.contacts.reduce((a, b) =>
       Math.abs(a.zone - projection) <= Math.abs(b.zone - projection) ? a : b,
     )
     front.locked = true
-    const range = 1.55 + 0.95 * s.pressure
+    pursuit.low = s.score ? random(s) < 0.24 + s.pressure * 0.2 : front.depth === 0
     for (const d of front.contacts) {
       d.pursuing = s.score > 0 && d === pursuit
+      const range = 1.55 + 0.95 * s.pressure + (d.role === "CB" ? 0.35 : 0)
       const shift = d.pursuing
         ? limit((projection - d.zone) * (0.8 + s.pressure * 0.18), -range, range)
         : limit((runner.x - d.zone) * 0.46, -0.82, 0.82)
@@ -149,7 +279,7 @@ const Game = (() => {
   }
   function defend(s, p, front) {
     const ahead = front.z - p.z
-    if (ahead < -6) return
+
     const { reach } = front
     if (!front.locked && ahead <= reach) commitFront(s, p, front)
     // Record only successful escapes. The next rush starts with a modest bias
@@ -159,7 +289,11 @@ const Game = (() => {
       s.tendencies[front.depth] = s.tendencies[front.depth] * 0.4 + limit(p.x / 2, -1, 1) * 0.6
     }
     for (const d of front.contacts) {
-      if (d.passed) continue
+      if (d.passed) {
+        if (d.chasing) chase(s, p, d)
+        if (s.done) return
+        continue
+      }
       const previous = d.x
       // Close downfield as well as across the field.
       // The secondary drops from its actual alignment before breaking on the ball.
@@ -176,13 +310,16 @@ const Game = (() => {
       d.vx = (d.x - previous) * HZ
       const gap = Math.abs(p.x - d.x)
       if (Math.abs(p.z - d.z) < 0.75 && gap < 1.12) {
-        finish(s, "hit", d.num)
-        return
+        contact(s, p, d)
+        if (s.done) return
+        continue
       }
       if (p.z > d.z + 0.75) {
         d.passed = true
         d.passedAt = s.tick
-        d.down = gap < 2.55
+        d.down = !!d.low
+        if (d.down) d.passedAt -= 9
+        d.chasing = !d.down && gap < 2.5
         d.sign = Math.sign(p.x - d.x) || 1
       }
     }
@@ -195,6 +332,7 @@ const Game = (() => {
     if (s.phase !== "run") return
     const p = s.actors[0]
     s.tick++
+    if (s.skill && s.tick - s.skill.start >= s.skill.duration) s.skill = null
     const x = p.x
     p.x = limit(x + (limit(steer, -1, 1) * CUT_SPEED) / HZ, -EDGE, EDGE)
     const vx = (p.x - x) * HZ
@@ -206,11 +344,11 @@ const Game = (() => {
     moveBlock(s, p)
     // An end can shed his block to the outside if the runner bounces too wide.
     for (const { blocker, defender } of s.blocks) {
-      if (defender.role !== "DE" || Math.abs(p.z - defender.z) >= 0.65) continue
+      if (defender.passed || defender.role !== "DE" || Math.abs(p.z - defender.z) >= 0.65) continue
       if (Math.sign(p.x) === Math.sign(defender.x) && Math.abs(p.x) >= Math.abs(defender.x)) {
         blocker.held = defender.held = false
-        finish(s, "hit", defender.num)
-        return
+        contact(s, p, defender)
+        if (s.done) return
       }
     }
     for (const f of s.fronts) {
@@ -219,6 +357,6 @@ const Game = (() => {
     }
     if (p.z === s.length) finish(s, "td")
   }
-  return { LOS, HZ, LIVES, EDGE, CUT_SPEED, create, start, step }
+  return { LOS, HZ, LIVES, EDGE, CUT_SPEED, moves, action, create, start, step }
 })()
 if (typeof module !== "undefined") module.exports = Game

@@ -56,6 +56,11 @@
             height="432"
             aria-label="Você controla o camisa 28. Desvie dos defensores até chegar à end zone."
           ></canvas>
+          <div id="match" hidden>
+            <span id="formation"></span>
+            <span id="play"></span>
+            <span><b id="meter"></b> <span id="distance">ATÉ O TD</span></span>
+          </div>
           <div id="event" role="status" hidden></div>
           <div class="layer" id="result" hidden aria-live="polite">
             <div class="card">
@@ -83,7 +88,9 @@
             </div>
             <div id="pad" class="btns" hidden>
               <button aria-label="Mover para a esquerda" class="side" id="left">◀</button>
-              <div class="chip"><b id="meter"></b><span id="distance">ATÉ O TD</span></div>
+              <button class="skill" id="hurdle">SALTO<small>↑</small></button>
+              <button class="skill" id="spin">GIRO<small>ESPAÇO</small></button>
+              <button class="skill" id="arm">BRAÇO<small>↓</small></button>
               <button aria-label="Mover para a direita" class="side" id="right">▶</button>
             </div>
             <div id="caption"></div>
@@ -125,14 +132,10 @@
               <small>BREAKAWAY</small>
               <h2 id="title">COMO JOGAR</h2>
               <div id="notes">
-                <p>
-                  O camisa 28 avança sozinho. Arraste no campo ou toque nas setas. No teclado, use ← e →
-                  ou A e D.
-                </p>
-                <p>
-                  Quando as marcas vermelhas aparecerem nos pés dos defensores, eles já escolheram a
-                  direção. Hora de cortar!
-                </p>
+                <p>Arraste ou use ← → para cortar quando aparecerem as marcas vermelhas.</p>
+                <p><b>Salto ↑</b> sobre um mergulho anunciado pela seta azul.</p>
+                <p><b>Giro · Espaço</b> para escapar de um bote de lado. <b>Braço ↓</b> para afastar um rival no ombro.</p>
+                <p>Toque nos botões ou no campo para girar. Deslize para cima ou para baixo para saltar ou estender o braço. Cada drible vence um contato.</p>
                 <p>Cada touchdown vale um ponto. A partida termina no terceiro tackle.</p>
               </div>
               <button id="back" class="key">VOLTAR</button>

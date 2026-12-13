@@ -40,7 +40,13 @@ function createRenderer(field) {
   function stroke(x, y, x1, y1, thick, col) {
     let len = max(abs(x - x1), abs(y - y1), 1)
     for (let n = 0; n <= len; n++)
-      box(x + ((x1 - x) * n) / len - thick / 2, y + ((y1 - y) * n) / len - thick / 2, thick, thick, col)
+      box(
+        x + ((x1 - x) * n) / len - thick / 2,
+        y + ((y1 - y) * n) / len - thick / 2,
+        thick,
+        thick,
+        col,
+      )
   }
   const bits = {
     A: [14, 27, 27, 31, 27, 27, 27],
@@ -93,9 +99,19 @@ function createRenderer(field) {
     }
   }
   function bolt(x, y, s, col) {
-    const arr = ["   ####", "  #### ", " ####  ", "#######", "  #### ", "  ###  ", " ##    ", " #     "]
+    const arr = [
+      "   ####",
+      "  #### ",
+      " ####  ",
+      "#######",
+      "  #### ",
+      "  ###  ",
+      " ##    ",
+      " #     ",
+    ]
     arr.forEach((row, i) => {
-      for (let j = 0; j < 7; j++) if (row[j] === "#") box(x + (j - 3) * s, y + (i - 4) * s, s, s, col)
+      for (let j = 0; j < 7; j++)
+        if (row[j] === "#") box(x + (j - 3) * s, y + (i - 4) * s, s, s, col)
     })
   }
   let seed = 92
@@ -156,7 +172,17 @@ function createRenderer(field) {
       const side = abs(144 - x) / 144
       const h = r(side ** 3 * (venue === Stadiums.list[1] ? 26 : 16))
       const top = roof - h
-      c.drawImage(stands, x + 16 + r(camX * 5), 180 - back + top, 6, back - top, x, top, 6, back - top)
+      c.drawImage(
+        stands,
+        x + 16 + r(camX * 5),
+        180 - back + top,
+        6,
+        back - top,
+        x,
+        top,
+        6,
+        back - top,
+      )
       box(x, top - 4, 6, 4, shadow)
       box(x, top - 3, 5, 1, light)
       if (venue === Stadiums.list[1] && side > 0.64) {
@@ -354,12 +380,26 @@ function createRenderer(field) {
   const spriteCache = new Map()
   const cold = ["#141936", "#1b2861", "#204698", "#2966bf", "#45c4fc", "#a7f5ff"]
   const away = ["#491731", "#902439", "#c53737", "#f5643a", "#ffb960", "#ffe2a5"]
-  function makeSprite(num, frame, lean, front, held, dive, lift, kit, attack = true) {
+  function makeSprite(
+    num,
+    frame,
+    lean,
+    front,
+    held,
+    dive,
+    lift,
+    kit,
+    attack = true,
+    extension = 0,
+    tuck = 0,
+  ) {
     const key = [
       num,
       frame,
       lean,
       +front,
+      extension,
+      tuck,
       +held,
       +dive,
       lift,
@@ -391,6 +431,11 @@ function createRenderer(field) {
       let y = -2 - r(a * (2.9 + stride * 3.4)) + bob
       if (dive) y = -3 + side * 2
       let ky = -12 - r(a * stride * 2) + bob
+      if (tuck) {
+        ky -= tuck
+        foot += side * tuck
+        y = -4 - tuck * (side > 0 ? 2 : 1)
+      }
       stroke(k, -18, k + side, ky, 9, ink)
       stroke(k + side, ky, foot, y, 7, ink)
       stroke(k + side, ky, foot, y, 5, "#79a2c5")
@@ -432,6 +477,12 @@ function createRenderer(field) {
         wx = 13
         wy = -22
         ay = -22
+      }
+      if (extension && k < 0) {
+        ax = -13 - extension
+        ay = -31
+        wx = -13 - 2 * extension
+        wy = -30 - r(extension / 2)
       }
       if (lift) {
         ax = k * (14 + lift)
@@ -553,7 +604,7 @@ function createRenderer(field) {
     const z = a.z + 12 - s.length,
       x = X(a.x, z),
       y = Y(z),
-      k = clamp(vscale(z), 0.52, 1.12) * (i === 0 ? 1 : 0.80)
+      k = clamp(vscale(z), 0.52, 1.12) * (i === 0 ? 1 : 0.8)
     const step = tm * (i === 0 ? 0.43 : 0.34) + i * 2
     const frame = a.down ? 5 : !s.tick || a.held ? 0 : floor(step) % 8
     const lean = a.down ? a.sign : abs(a.vx) > 0.75 ? Math.sign(a.vx) : 0
@@ -564,7 +615,8 @@ function createRenderer(field) {
     let { a, x, y, k, i } = v
     c.save()
     c.globalAlpha = 0.29
-    for (let j = 0; j < 14; j++) box(x - 10 * k - j * 0.91 * k, y + j * k * 0.66, 22 * k, 2, "#081334")
+    for (let j = 0; j < 14; j++)
+      box(x - 10 * k - j * 0.91 * k, y + j * k * 0.66, 22 * k, 2, "#081334")
     c.globalAlpha = 0.58
     oval(x, y, r(k * (a.down ? 23 : 14)), r(k * 4), "#082344")
     c.restore()
@@ -622,9 +674,29 @@ function createRenderer(field) {
     let lift = win ? clamp(floor(age / 3), 0, 4) : 0
     let hop = win ? r(sin(PI * clamp((age - 7) / 26)) * 12) : 0
     const caught = s.tackler && (i === 0 || a.num === s.tackler)
-    const dive = a.down || a.num === s.tackler
-    const img = makeSprite(a.num, win ? 2 : frame, win ? 0 : lean, facing, hold, dive, lift, style.kit, a.attack)
-    const cutting = i === 0 && !s.done && s.tick - a.cutAt < 16 && lean !== 0
+    const skill = i === 0 && !s.done ? s.skill : null
+    const t = skill ? (s.tick - skill.start) / skill.duration : 0
+    const arc = sin(PI * t)
+    const turn = skill?.kind === "spin" ? t * 2 * PI * skill.side : 0
+    const extension = skill?.kind === "arm" ? r(8 * Math.min(1, 2 * arc)) : 0
+    const tuck = skill?.kind === "hurdle" ? r(7 * arc) : 0
+    if (tuck) hop = r(32 * 4 * t * (1 - t))
+    const diving = a.low && !a.passed && !caught && a.z - s.actors[0].z < 2.6
+    const dive = diving || a.down || a.num === s.tackler
+    const img = makeSprite(
+      a.num,
+      win ? 2 : frame,
+      win ? 0 : turn ? r(sin(turn)) : lean,
+      facing || cos(turn) < 0,
+      hold,
+      dive,
+      lift,
+      style.kit,
+      a.attack,
+      extension,
+      tuck,
+    )
+    const cutting = i === 0 && !skill && !s.done && s.tick - a.cutAt < 16 && lean !== 0
     if (cutting) kickUp(x, y, s.tick - a.cutAt, lean, style.weather)
     if (i === 0 && !s.done && s.tick > 0 && style.weather !== "clear") {
       for (let foot of [-1, 1]) {
@@ -667,14 +739,36 @@ function createRenderer(field) {
     if (over) c.globalAlpha = 0.65
     // Plant the outside foot on a cut. A missed dive tips about the hips and
     // follows a short arc before landing, independent of the collision model.
-    if (caught || a.down || cutting) {
+    if (skill) {
+      c.save()
+      c.translate(x, y - hop)
+      if (turn) {
+        for (let j = 0; j < 24; j++) {
+          const angle = turn - j * 0.09 * skill.side
+          box(r(23 * cos(angle)), -19 + r(6 * sin(angle)), 3, 2, j < 9 ? paper : gold)
+        }
+        c.scale(0.56 + 0.44 * abs(cos(turn)), 1)
+        c.rotate(0.13 * sin(turn))
+      }
+      if (extension && skill.side > 0) c.scale(-1, 1)
+      c.drawImage(img, -35, -63)
+      c.restore()
+    } else if (diving) {
+      c.save()
+      c.translate(x, y)
+      c.rotate((a.sign || 1) * clamp((2.6 - a.z + runner.z) / 2) * 1.25)
+      c.drawImage(img, -r(35 * k), -r(63 * k), r(70 * k), r(70 * k))
+      c.restore()
+    } else if (caught || a.down || cutting) {
       const fallen = caught || a.down
       const direction = caught
         ? s.actors.find((d) => d.num === s.tackler).x > runner.x
           ? -1
           : 1
         : a.sign
-      const t = clamp((caught ? age : a.down ? tm - a.passedAt : s.tick - a.cutAt) / (fallen ? 11 : 12))
+      const t = clamp(
+        (caught ? age : a.down ? tm - a.passedAt : s.tick - a.cutAt) / (fallen ? 11 : 12),
+      )
       const pivot = r(20 * k)
       const pitch = fallen ? direction * PI * 0.5 * t : lean * 0.17 * sin(PI * t)
       const dx = fallen ? direction * t * (i === 0 ? 12 : 4) : 0
@@ -686,6 +780,14 @@ function createRenderer(field) {
       c.restore()
     } else c.drawImage(img, x - r(35 * k), y - r(63 * k) - hop, r(70 * k), r(70 * k))
     if (over) c.globalAlpha = 1
+    if (a.low && !a.passed && !s.done) {
+      const top = y - r(57 * k) - 13 + r(2 * sin(tm * 0.45))
+      for (const color of [ink, "#60f6ff"]) {
+        const width = color === ink ? 5 : 3
+        stroke(x, top, x, top + 10, width, color)
+        for (const side of [-1, 1]) stroke(x, top, x + side * 5, top + 5, width, color)
+      }
+    }
   }
 
   function paint(s, tm, style) {

@@ -17,18 +17,39 @@ O camisa 28 avança sozinho. Você controla os cortes. Quando aparecerem as marc
 | Iniciar ou jogar de novo | Espaço ou Enter | Toque no botão amarelo |
 | Corte curto | Toque em ← ou → | Toque em uma seta |
 | Movimento contínuo | Segure ← ou →, A ou D | Arraste no campo ou segure uma seta |
+| Giro (spin) | Espaço durante a corrida | Toque no campo ou em Giro |
+| Salto (hurdle) | ↑ ou W | Deslize para cima ou toque em Salto |
+| Braço (stiff arm) | ↓ ou S | Deslize para baixo ou toque em Braço |
 | Pausar e continuar | P ou Esc | Use o botão de pausa e depois Continuar |
 | Personalizar antes ou depois da partida | Tab até Estilo e Enter | Toque em Estilo |
 
-Cada touchdown vale um ponto e inicia outra corrida. Você começa a 20 jardas da end zone. A partir do primeiro TD, são 30 jardas. A partir do quarto, são 40. O ritmo aumenta entre corridas e se mantém durante cada jogada, inclusive nos cortes. Cada tackle custa uma das três vidas.
+Cada touchdown vale um ponto e inicia outra corrida. Você começa a 20 jardas da end zone. A partir do primeiro TD, são 30 jardas. A partir do quarto, são 40, com exceção das jogadas contra Goal Line, de 20 jardas. O ritmo aumenta entre corridas e se mantém durante cada jogada, inclusive nos cortes. Cada tackle custa uma das três vidas.
+
+### Dribles
+
+- **Salto** — A seta azul avisa que o defensor vai mergulhar. Salte pouco antes do contato. Recarga de 1,5 s.
+- **Giro** — Use contra um bote em diagonal ou de lado. Um tackle frontal ainda pode derrubar o corredor. Recarga de 3 s.
+- **Braço** — Estenda o braço para o lado do adversário mais próximo quando ele chegar ao seu ombro. Recarga de 1,75 s.
+
+Cada drible pode vencer um único contato. A recarga aparece no botão e é zerada na próxima corrida. Um defensor ultrapassado que permaneceu de pé pode perseguir o RB e alcançá-lo durante um drible. O corredor mantém a velocidade de avanço.
 
 ### Formação e bloqueios
 
 Cada jogada tem **11 contra 11**. Você controla o running back #28 a partir da entrega da bola, cinco jardas atrás da linha ofensiva. A faixa azul marca a linha de scrimmage. O ataque usa um quarterback, um running back, cinco jogadores de linha, um tight end e três recebedores.
 
-Os guards e tackles bloqueiam os quatro defensores da frente, com ajuda do center por dentro. Procure o espaço entre o guard e o tackle. Se tentar contornar o bloqueio muito por fora, o defensive end pode se soltar e derrubar o corredor.
+A linha ofensiva abre espaços por dentro. Se tentar contornar o bloqueio muito por fora, o defensive end pode se soltar e derrubar o corredor.
 
-A defesa 4–3 mantém quatro jogadores de linha, três linebackers, dois cornerbacks e dois safeties em todas as corridas. Conforme você pontua, a linha cede menos terreno, os linebackers fecham os espaços preferidos e os defensores esperam mais para escolher o lado do bote. A pressão aumenta até o oitavo TD.
+A formação aparece no alto do campo e muda a cada touchdown, repetindo o ciclo após Goal Line.
+
+| Defesa | Linha | Linebackers | Secundária |
+| --- | ---: | ---: | ---: |
+| 4–3 | 4 | 3 | 4 |
+| 3–4 | 3 | 4 | 4 |
+| Nickel | 4 | 2 | 5 |
+| Dime | 4 | 1 | 6 |
+| Goal Line | 5 | 3 | 3 |
+
+Conforme você pontua, a linha cede menos terreno, os linebackers fecham os espaços preferidos e os defensores esperam mais para escolher o lado do bote. A pressão aumenta até o oitavo TD.
 
 Depois do primeiro TD, um defensor de cada grupo em cobertura tenta antecipar o corte. Ele observa o deslocamento lateral e os lados por onde você escapou nessa partida. Os outros fecham espaços. O triângulo nos pés identifica quem está na perseguição. Essa memória é zerada quando você joga de novo.
 
