@@ -701,6 +701,7 @@ function createRenderer(field) {
     if (tuck) hop = r(32 * 4 * t * (1 - t))
     const diving = a.low && !a.passed && !caught && a.z - s.actors[0].z < 2.6
     const dive = diving || a.down || a.num === s.tackler
+    const visitor = !a.attack && style.visitor
     const img = makeSprite(
       a.num,
       win ? 2 : frame,
@@ -709,8 +710,8 @@ function createRenderer(field) {
       hold,
       dive,
       lift,
-      style.kit,
-      a.attack,
+      visitor || style.kit,
+      a.attack || !!visitor,
       extension,
       tuck,
     )
