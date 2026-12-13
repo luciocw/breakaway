@@ -11,5 +11,5 @@ Mantenha o repositório organizado a cada alteração. Siga a estrutura existent
 ## Antes de entregar
 
 1. Atualize o README em português quando mudarem as regras, os controles, a estrutura ou os comandos.
-2. Para mudanças no jogo, execute `node --test tests/game.test.cjs` e `node scripts/standalone.mjs`. Se alterar a interface ou os controles, confira a experiência no navegador com teclado e toque.
+2. Para mudanças no jogo, execute `node --test tests/*.test.cjs` e `node scripts/standalone.mjs`. Se alterar a interface ou os controles, confira a experiência no navegador com teclado e toque.
 3. Revise `git status --short` e o conteúdo de cada commit. Inclua apenas arquivos da tarefa e preserve alterações de outras pessoas.

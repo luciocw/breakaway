@@ -41,8 +41,8 @@ main {
 }
 .shell {
   position: relative;
-  width: min(100%, 59.6vh, 570px);
-  width: min(100%, 59.6svh, 570px);
+  width: min(100%, 56vh, 570px);
+  width: min(100%, 56svh, 570px);
   container-type: inline-size;
   box-shadow:
     0 0 0 1px #384771,
@@ -430,4 +430,174 @@ canvas {
   .side.pressed {
     transform: none;
   }
+}
+
+#launch {
+  gap: 3.5cqw;
+}
+#customize {
+  min-width: 30cqw;
+  background: #162955;
+  color: #fff5db;
+  border-top-color: #546c99;
+  box-shadow:
+    0 1cqw #122042,
+    0 1.7cqw #0d182dd9,
+    0 0 0 0.5cqw #0d182d;
+  font-size: 5.5cqw;
+  gap: 1.75cqw;
+}
+#customize:hover {
+  background: #2e4874;
+}
+#customize svg {
+  width: 5.7cqw;
+  height: 5.7cqw;
+  color: var(--aqua);
+  margin-top: -1.1cqw;
+}
+#studio {
+  background: #030920bf;
+}
+#studio .card {
+  width: 93%;
+  text-align: left;
+  padding: 4cqw 4.3cqw;
+  background: linear-gradient(150deg, #1f335e 0%, #101a39 47%);
+}
+.studioHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.studioHead h2 {
+  font-size: 9cqw;
+  margin: 1.6cqw 0 0;
+  color: var(--accent);
+  transform: skewX(-7deg);
+}
+#cancelStyle {
+  line-height: 1;
+  width: 8cqw;
+  height: 8cqw;
+  font-size: 6cqw;
+  border-radius: 1cqw;
+  background: #07132f;
+}
+#studio h3 {
+  font: 700 3.2cqw monospace;
+  text-transform: uppercase;
+  color: var(--aqua);
+  letter-spacing: 0.06em;
+  margin: 4cqw 0 2cqw;
+}
+.choices {
+  display: flex;
+  gap: 1.65cqw;
+}
+.choices button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #08142e;
+  padding: 1.8cqw 0 0.5cqw;
+  gap: 1.5cqw;
+  font: 700 4.8cqw/1.1 Teko;
+  border: 0.48cqw solid #425985;
+  border-radius: 1.3cqw;
+  overflow: hidden;
+}
+.choices button:hover {
+  background: #223b65;
+}
+.choices button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #253660;
+  box-shadow: 0 0.55cqw var(--accent);
+}
+.choices button canvas {
+  pointer-events: none;
+}
+#kit canvas {
+  width: 14cqw;
+}
+#venue button {
+  padding-top: 0;
+}
+#weather button {
+  padding: 2.7cqw 0 1.6cqw;
+}
+#studio .rotation {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  margin: 3.5cqw 0 0;
+  font: 550 3.4cqw system-ui;
+  cursor: pointer;
+}
+#rotate {
+  accent-color: var(--accent);
+  width: 4.4cqw;
+  height: 4.4cqw;
+  margin: 0;
+}
+#studio #climateHint {
+  font: 500 3.1cqw/1.3 system-ui;
+  margin: 2.5cqw 0 0;
+  min-height: 4cqw;
+}
+#applyStyle {
+  margin-top: 4cqw;
+}
+
+.teamRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2cqw;
+  margin: 2cqw 0;
+}
+#studio .teamRow h3 {
+  margin: 0;
+}
+#team {
+  font: 600 max(16px, 3.3cqw) system-ui;
+  width: 61cqw;
+  text-overflow: ellipsis;
+  color: var(--cream);
+  background: #101e3b;
+  border: 1px solid #647da9;
+  border-radius: 1cqw;
+  padding: 1.6cqw;
+}
+#club {
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+  padding: 1.8cqw 3cqw;
+  background: #08142e;
+  border: 1px solid #49618e;
+  border-radius: 1cqw;
+  min-height: 26cqw;
+}
+#club canvas {
+  width: 17cqw;
+}
+#club strong {
+  display: block;
+  font: 700 6.2cqw/1 Teko;
+  margin: 0.8cqw 0;
+}
+#colors {
+  display: flex;
+  gap: 0.7cqw;
+}
+#colors i {
+  width: 12cqw;
+  height: 2cqw;
+  border: 1px solid #ffffff45;
+  border-radius: 0.4cqw;
 }

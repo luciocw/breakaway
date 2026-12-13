@@ -6,9 +6,9 @@ Futebol americano em pixel art para navegador. Desvie da defesa e marque o máxi
 
 ## Jogar
 
-[Baixe o projeto em ZIP](https://github.com/luciocw/breakaway/archive/refs/heads/main.zip), extraia a pasta e abra `index.html` no navegador. Você pode jogar offline, sem cadastro. No celular, use a tela na vertical.
+[Baixe o projeto em ZIP](https://github.com/luciocw/breakaway/archive/refs/heads/main.zip), extraia a pasta e abra `index.html` no navegador. No celular, use a tela na vertical.
 
-O camisa 28 corre sozinho. Você controla os cortes. Observe os pés dos defensores azuis. Quando aparecerem as marcas vermelhas, eles já escolheram a direção e você pode escapar pelo outro lado.
+O camisa 28 avança sozinho. Você controla os cortes. Quando aparecerem as marcas vermelhas nos pés dos defensores, eles já escolheram uma direção. Aproveite para escapar pelo espaço livre.
 
 | Ação | Teclado | Tela sensível ao toque |
 | --- | --- | --- |
@@ -16,31 +16,49 @@ O camisa 28 corre sozinho. Você controla os cortes. Observe os pés dos defenso
 | Corte curto | Toque em ← ou → | Toque em uma seta |
 | Movimento contínuo | Segure ← ou →, A ou D | Arraste no campo ou segure uma seta |
 | Pausar e continuar | P ou Esc | Use o botão de pausa e depois Continuar |
+| Personalizar antes ou depois da partida | Tab até Estilo e Enter | Toque em Estilo |
 
-Cada touchdown soma um ponto. Você começa a 20 jardas da end zone. A partir do primeiro TD, são 30 jardas. A partir do quarto, são 40. O ritmo aumenta entre corridas e se mantém durante cada jogada, inclusive nos cortes. Um tackle custa uma vida. O placar continua até acabar a terceira vida.
+Cada touchdown vale um ponto e inicia outra corrida. Você começa a 20 jardas da end zone. A partir do primeiro TD, são 30 jardas. A partir do quarto, são 40. O ritmo aumenta entre corridas e se mantém durante cada jogada, inclusive nos cortes. Cada tackle custa uma das três vidas.
 
-O recorde fica no navegador quando o armazenamento local está disponível. O som começa desligado.
+Depois do primeiro TD, um defensor de cada linha tenta antecipar o corte. Ele observa o deslocamento lateral e os lados por onde você escapou nessa partida. Os outros fecham espaços. O triângulo nos pés identifica quem está na perseguição. Essa memória é zerada quando você joga de novo.
+
+## Personalizar
+
+Em **Estilo**, escolha o uniforme, o estádio inicial e o clima. Use **Salvar** para confirmar. O navegador guarda as escolhas e o recorde local quando o armazenamento está disponível.
+
+- **Uniforme** — Selecione um dos 32 times de torcida ou escolha **Cores do jogo** para usar Aço, Fogo, Rubi ou Violeta. O corredor e o bloqueador usam o mesmo uniforme. A defesa pode vestir vermelho para contrastar com o ataque.
+- **Estádio** — A cada touchdown o jogo troca de estádio. Desmarque essa opção para permanecer no mesmo campo.
+- **Clima** — Em Auto, Ponte de Aço tem céu limpo, Porto Neon tem chuva e Pico Norte tem neve. Escolha um clima fixo para usá-lo em qualquer estádio. O clima muda apenas o visual.
+
+### Abrir com as cores de um time
+
+Um link como `index.html?team=PIT` inicia o jogo em preto e amarelo. O parâmetro `favorite_franchise` também é aceito. O jogo reconhece siglas de duas ou três letras, como `GB`, `BUF` e `SF`. A primeira sigla válida tem prioridade, começando por `team`. Sem uma sigla válida, o jogo usa a escolha local ou o uniforme Aço.
+
+A seleção do link só substitui a preferência salva se você confirmar em **Estilo**. O Breakaway não consulta perfis ou sessões. O site de origem pode montar o link com a sigla, sem incluir identificadores de usuário ou credenciais.
 
 ## Desenvolvimento
 
-O jogo usa JavaScript, Canvas 2D e Web Audio. A simulação avança em passos de 1/60 de segundo. A tela de 288 × 400 pixels se ajusta à janela. O jogo desenha o campo e os jogadores localmente. O banner é exclusivo do README.
+O jogo usa JavaScript, Canvas 2D e Web Audio. A simulação avança em passos de 1/60 de segundo. A tela de 288 × 432 pixels se ajusta à janela. O navegador desenha os jogadores e os cenários localmente. O banner é exclusivo do README.
 
-Com Node.js 20 ou mais recente, execute os testes e gere uma cópia portátil do jogo.
+Com Node.js 20 ou mais recente, execute os testes e gere uma cópia portátil.
 
 ```sh
-node --test tests/game.test.cjs
+node --test tests/*.test.cjs
 node scripts/standalone.mjs
 ```
 
-O segundo comando cria `dist/Breakaway.html` com a fonte, os estilos e os scripts embutidos. Basta compartilhar esse arquivo. Nenhum pacote adicional é necessário.
+O segundo comando cria `dist/Breakaway.html` com a fonte, os estilos e os scripts embutidos. A geração falha se o arquivo atingir 1.000.000 de bytes antes da compressão. Nenhum pacote adicional é necessário.
 
 | Arquivo | Função |
 | --- | --- |
-| [index.html](index.html) e [src/style.css](src/style.css) | Campo, placar e controles |
-| [src/game.js](src/game.js) | Movimento, defesas, colisões e pontuação |
-| [src/render.js](src/render.js) | Pixel art, câmera e animações |
+| [index.html](index.html) e [src/style.css](src/style.css) | Campo, placar, menus e controles |
+| [src/game.js](src/game.js) | Movimento, defesa, colisões e pontuação |
+| [src/render.js](src/render.js) | Campo, torcida, clima e animações |
+| [src/stadiums.js](src/stadiums.js) | Panoramas e paletas dos estádios |
+| [src/kits.js](src/kits.js) | Cores dos uniformes e siglas de times |
+| [src/customize.js](src/customize.js) | Escolhas visuais e armazenamento local |
 | [src/main.js](src/main.js) | Entradas, som, pausa e recorde local |
-| [tests/game.test.cjs](tests/game.test.cjs) | Regras, velocidade e caminhos para marcar TDs |
+| [tests/](tests/) | Regras da partida, defesa, uniformes e links |
 | [scripts/standalone.mjs](scripts/standalone.mjs) | Geração do HTML portátil |
 
 A fonte Teko é distribuída sob a [SIL Open Font License 1.1](assets/OFL.txt).

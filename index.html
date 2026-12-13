@@ -53,8 +53,8 @@
         <div id="stadium">
           <canvas
             width="288"
-            height="400"
-            aria-label="Você controla o camisa 28. Desvie dos jogadores azuis até chegar à end zone."
+            height="432"
+            aria-label="Você controla o camisa 28. Desvie dos defensores até chegar à end zone."
           ></canvas>
           <div id="event" role="status" hidden></div>
           <div class="layer" id="result" hidden aria-live="polite">
@@ -65,13 +65,60 @@
             </div>
           </div>
           <div id="foot">
-            <button class="key" id="start">JOGAR</button>
+            <div id="launch" class="btns">
+              <button id="customize" class="key">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M8 3 2 7l3 5 2-1v10h10V11l2 1 3-5-6-4q-4 6-8 0Z" />
+                  <path d="M10 13h4m-4 3h4" />
+                </svg>
+                ESTILO
+              </button>
+              <button class="key" id="start">JOGAR</button>
+            </div>
             <div id="pad" class="btns" hidden>
               <button aria-label="Mover para a esquerda" class="side" id="left">◀</button>
               <div class="chip"><b id="meter"></b><span id="distance">ATÉ O TD</span></div>
               <button aria-label="Mover para a direita" class="side" id="right">▶</button>
             </div>
             <div id="caption"></div>
+          </div>
+          <div id="studio" class="layer" hidden>
+            <section class="card" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
+              <div class="studioHead">
+                <h2 id="studioTitle">PERSONALIZAR</h2>
+                <button id="cancelStyle" aria-label="Cancelar alterações">×</button>
+              </div>
+              <div class="teamRow">
+                <h3><label for="team">Uniforme</label></h3>
+                <select id="team" aria-label="Time de torcida">
+                  <option value="">Cores do jogo</option>
+                  <optgroup label="Time de torcida"></optgroup>
+                </select>
+              </div>
+              <div id="club" hidden>
+                <canvas width="48" height="57" aria-hidden="true"></canvas>
+                <div>
+                  <small>TIME DE TORCIDA</small><strong id="clubName"></strong>
+                  <div id="colors"><i></i><i></i></div>
+                </div>
+              </div>
+              <div class="choices" id="kit" role="group" aria-label="Uniforme"></div>
+              <h3>Estádio inicial</h3>
+              <div class="choices" id="venue" role="group" aria-label="Estádio inicial"></div>
+              <label class="rotation"
+                ><input type="checkbox" id="rotate" />Trocar de estádio a cada touchdown</label
+              >
+              <h3>Clima</h3>
+              <div class="choices" id="weather" role="group" aria-label="Clima"></div>
+              <p id="climateHint" aria-live="polite"></p>
+              <button id="applyStyle" class="key">SALVAR</button>
+            </section>
           </div>
           <div id="dialog" class="layer" hidden>
             <div class="card" role="dialog" aria-modal="true" aria-labelledby="title">
@@ -83,8 +130,8 @@
                   ou A e D.
                 </p>
                 <p>
-                  Fuja dos azuis. Quando as marcas vermelhas aparecerem nos pés deles, eles já
-                  escolheram a direção. Hora de cortar!
+                  Quando as marcas vermelhas aparecerem nos pés dos defensores, eles já escolheram a
+                  direção. Hora de cortar!
                 </p>
                 <p>Cada touchdown vale um ponto. A partida termina no terceiro tackle.</p>
               </div>
@@ -95,6 +142,9 @@
       </div>
     </main>
     <script src="src/game.js"></script>
+    <script src="src/kits.js"></script>
+    <script src="src/stadiums.js"></script>
+    <script src="src/customize.js"></script>
     <script src="src/render.js"></script>
     <script src="src/main.js"></script>
   </body>

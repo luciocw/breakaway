@@ -1,7 +1,9 @@
 "use strict"
 const $ = (id) => document.getElementById(id)
-const field = document.querySelector("canvas")
-const draw = createRenderer(field)
+const field = document.querySelector("#stadium > canvas")
+const { paint: draw, preview } = createRenderer(field)
+const customizer = createCustomizer(preview)
+let style = customizer.styleFor(0)
 const recordKey = "breakaway.solo.best"
 let best = 0
 try {
@@ -85,7 +87,8 @@ function sync() {
   Array.from($("hearts").children).forEach((h, i) => h.classList.toggle("lost", i >= lives))
   $("pause").disabled = !active()
   $("pad").hidden = !active()
-  $("start").hidden = active()
+  $("launch").hidden = active()
+  if (phase === "run") style = customizer.styleFor(score)
   $("start").textContent = phase === "over" ? "JOGAR DE NOVO" : "JOGAR"
   $("result").hidden = phase !== "over"
   $("caption").hidden = active()
@@ -121,23 +124,42 @@ function begin() {
   sync()
   note(320, 0.13, 2)
 }
-function modal(help) {
-  if (paused) return
+function suspend() {
   release()
   paused = true
+  for (const el of document.querySelectorAll("header,#foot")) el.inert = true
+}
+$("customize").onclick = () => {
+  if (paused || active()) return
+  suspend()
+  $("studio").hidden = false
+  customizer.prepare()
+}
+$("cancelStyle").onclick = () => resume()
+$("applyStyle").onclick = () => {
+  customizer.save()
+  style = customizer.styleFor(0)
+  resume()
+  display()
+}
+function modal(help) {
+  if (paused) return
+  suspend()
   $("title").textContent = help ? "COMO JOGAR" : "PAUSA"
   $("notes").hidden = !help
   $("dialog").hidden = false
-  for (const el of document.querySelectorAll("header,#foot")) el.inert = true
   $("back").textContent = active() ? "CONTINUAR" : "VOLTAR"
   $("back").focus({ preventScroll: true })
 }
 function resume() {
   paused = false
   release()
+  const styling = !$("studio").hidden
+  $("studio").hidden = true
   $("dialog").hidden = true
   lastFrame = performance.now()
   for (const el of document.querySelectorAll("header,#foot")) el.inert = false
+  if (styling) $("start").focus({ preventScroll: true })
 }
 $("back").onclick = resume
 $("pause").onclick = () => modal(false)
@@ -155,7 +177,7 @@ document.addEventListener("visibilitychange", () => {
 const directions = { ArrowLeft: -1, ArrowRight: 1, KeyA: -1, KeyD: 1 }
 window.addEventListener("keydown", (e) => {
   if (e.altKey || e.metaKey || e.ctrlKey) return
-  if (e.code === "KeyP" || e.code === "Escape") {
+  if (e.code === "Escape" || (e.code === "KeyP" && $("studio").hidden)) {
     e.preventDefault()
     if (!e.repeat) {
       if (paused) resume()
@@ -260,7 +282,7 @@ function display() {
   $("left").classList.toggle("pressed", direction < 0)
   $("right").classList.toggle("pressed", direction > 0)
   $("progress").style.transform = "scaleX(" + state.actors[0].z / state.length + ")"
-  draw(state, anim)
+  draw(state, anim, style)
 }
 function frame(t) {
   const dt = Math.min(150, Math.max(0, t - lastFrame))
@@ -276,6 +298,9 @@ function frame(t) {
         anim = state.done ? anim + 1 : state.tick
       }
       if (changed) display()
+    } else if (state.phase === "over" && anim - state.tick < 16) {
+      anim += dt * 0.06
+      display()
     } else if (state.phase === "ready") {
       anim += dt * 0.06
       if (Math.floor(anim / 6) !== Math.floor((anim - dt * 0.06) / 6)) display()

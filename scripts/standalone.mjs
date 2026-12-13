@@ -17,5 +17,10 @@ for (const match of html.matchAll(/<script src="([^"]+)"><\/script>/g)) {
   html = html.replace(match[0], () => "<script>" + js + "</script>")
 }
 html += "\n<!--" + license.replaceAll("--", "—") + "-->"
+// The portable file contains the complete initial game, including the font
+// and its license. Enforce the budget before writing even without HTTP compression.
+const bytes = Buffer.byteLength(html)
+if (bytes >= 1_000_000) throw new Error("O jogo atingiu o limite de 1 MB")
+console.log(`HTML portátil sem compressão: ${bytes} bytes`)
 await mkdir(new URL("dist/", root), { recursive: true })
 await writeFile(new URL("dist/Breakaway.html", root), html)

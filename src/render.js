@@ -104,79 +104,127 @@ function createRenderer(field) {
     return seed / 2147483647
   }
   const noise = Array.from({ length: 2750 }, () => [rnd() * 32 - 16, 12 - rnd() * 47, rnd()])
-  // Grandstand with individual supporters, banners and a strip of floodlights.
-  const terrace = tile(504, 183)
-  c = terrace
-  box(0, 0, 504, 183, "#101733")
-  for (let i = 0; i < 6; i++) {
-    let y = i * 26 - 4
-    box(0, y, 504, 4, "#263659")
-    box(0, y + 1, 504, 1, "#566985")
-    for (let j = -1; j < 63; j++) {
-      let x = j * 8 + (i % 2) * 3,
-        oy = y + r(6 * rnd())
-      let col = [
-        "#d34b3a",
-        "#ff983a",
-        "#3b74ab",
-        "#6486bc",
-        "#243d7c",
-        "#fadb8c",
-        "#0d5976",
-        "#5872ae",
-      ][floor(rnd() * 8)]
-      box(x, oy, 5, 4, rnd() > 0.4 ? "#edac76" : "#b76d52")
-      box(x - 1, oy - 1, 6, 2, ink)
-      box(x - 1, oy + 4, 7, 6, col)
-      box(x + 1, oy + 5, 2, 3, "#f4eadb70")
-      if (rnd() < 0.3) box(x - 2, oy + 2, 2, 5, col)
-      if (rnd() > 0.7) box(x + 5, oy + 1, 2, 6, col)
-      if (rnd() < 0.15) box(x - 1, oy - 2, 5, 2, paper)
+  const crowds = new Map()
+  function terrace(venue) {
+    if (crowds.has(venue)) return crowds.get(venue)
+    const stands = tile(320, 180)
+    c = stands
+    const [shadow, seat, primary, light] = venue.seats
+    box(0, 0, 320, 180, shadow)
+    const colors = [seat, primary, light, "#fff5dd", "#2c4f98", seat, "#30446e", primary]
+    for (let row = 0; row < 14; row++) {
+      let y = row * 12
+      for (let x = 0; x < 320; x += 6) {
+        if ((x + 6) % 78 === 0) {
+          for (let i = 0; i < 4; i++) box(x, y + i * 3, 6, 2, "#667195")
+          continue
+        }
+        const u = x + r(rnd()),
+          v = y + r(rnd() * 3)
+        const shirt = colors[floor(rnd() * colors.length)]
+        box(u, v, 4, 4, rnd() > 0.35 ? "#eeae74" : "#b26f4d")
+        box(u - 1, v, 5, 2, rnd() < 0.2 ? paper : ink)
+        box(u - 1, v + 4, 6, 5, shirt)
+        box(u, v + 4, 2, 2, "#fff5d460")
+        if (rnd() > 0.6) box(u + 4, v + 2, 1, 5, shirt)
+      }
     }
-    for (let x = 0; x < 600; x += 88) {
-      for (let jj = 0; jj < 6; jj++) {
-        box(x, y + jj * 4, 8, 4, jj % 2 ? "#2d385f" : "#1e2845")
-        box(x, y + 3 + jj * 4, 8, 1, "#486281")
+    for (let y of [38, 90, 132, 156]) {
+      box(0, y, 320, 5, ink)
+      box(0, y, 320, 1, light)
+      for (let x = 0; x < 320; x += 6) box(x, y + 3, 3, 1, primary)
+    }
+    // Pitch-side ribbon boards.
+    box(0, 163, 320, 17, ink)
+    for (let x = 0; x < 320; x += 80) {
+      box(x, 164, 78, 13, shadow)
+      for (let j = 0; j < 12; j++) stroke(x + j * 6, 177, x + 5 + j * 6, 164, 2, "#ffffff0c")
+      word(venue.sign, x + 39, 167, 1, 1, light, 0.25)
+      box(x, 178, 78, 2, primary)
+    }
+    c = ctx
+    crowds.set(venue, stands.canvas)
+    return stands.canvas
+  }
+  function backdrop(venue, back, tm) {
+    const [shadow, seat, primary, light] = venue.seats
+    const roof = Math.min(74, back - 32)
+    c.drawImage(Stadiums.panorama(venue), -16 - r(camX * 3), roof - 78)
+    // The upper bowl curves up at the sidelines, below the horizon.
+    const stands = terrace(venue)
+    for (let x = 0; x < W; x += 6) {
+      const side = abs(144 - x) / 144
+      const h = r(side ** 3 * (venue === Stadiums.list[1] ? 26 : 16))
+      const top = roof - h
+      c.drawImage(stands, x + 16 + r(camX * 5), 180 - back + top, 6, back - top, x, top, 6, back - top)
+      box(x, top - 4, 6, 4, shadow)
+      box(x, top - 3, 5, 1, light)
+      if (venue === Stadiums.list[1] && side > 0.64) {
+        box(x, top - 9, 6, 3, primary)
+        box(x, top - 5, 6, 1, light)
+      }
+      if (venue === Stadiums.list[2]) box(x, top - 5, 6, 2, "#ebfaff")
+    }
+    for (const x of [19, 269]) {
+      let y = max(4, roof - 54)
+      box(x - 2, y + 9, 5, roof - y - 24, shadow)
+      box(x, y + 9, 1, roof - y - 24, seat)
+      for (let i = 0; i < 4; i++)
+        box(x - 18 + i * 2, y - 3 - i * 2, 36 - 4 * i, 20 + 4 * i, light + "19")
+      box(x - 14, y, 29, 13, ink)
+      for (let row = 0; row < 3; row++)
+        for (let col = 0; col < 6; col++) {
+          box(x - 12 + col * 4, y + 1 + row * 4, 3, 3, (col + row) % 4 ? paper : light)
+        }
+      box(x - 14, y + 13, 29, 1, primary)
+      for (let col = 0; col < 5; col++) {
+        const fx = x < 144 ? col * 15 + 28 : 260 - col * 15
+        const fy = roof - 14 - r(9 * (1 - col / 4) ** 2)
+        box(fx, fy, 1, 10, paper)
+        for (let j = 0; j < 9; j++)
+          box(fx + j, fy + r(1.3 * sin(tm * 0.19 + j * 0.52)), 1, 5, col % 2 ? primary : light)
+      }
+    }
+    for (let j = 0; j < 18; j++) {
+      const x = (j * 93 + floor(tm / 42) * 47) % W,
+        y = back - 20 - ((j * 13) % max(1, back - roof - 20))
+      if ((j * 11 + floor(tm / 17)) % 7 === 0 && y >= roof) {
+        box(x - 1, y, 3, 1, paper)
+        box(x, y - 1, 1, 3, paper)
       }
     }
   }
-  for (let y of [19, 72, 126]) {
-    box(0, y, 504, 5, "#090d27")
-    box(0, y, 504, 2, "#4a6385")
-    for (let x = 0; x < 504; x += 6) box(x, y, 3, 1, ice)
+  function precipitation(weather, tm, goal) {
+    if (weather === "clear") return
+    const snow = weather === "snow"
+    // Keep falling particles behind the sprites and the cut indicators.
+    for (let i = 0; i < (snow ? 115 : 95); i++) {
+      const y = (i * 109 + tm * (snow ? 0.48 + (i % 5) * 0.2 : 5 + (i % 4))) % H
+      const x = (W + i * 193 + (snow ? sin(i + tm * 0.046) * 6 + tm * 0.3 : -y * 0.26)) % W
+      if (snow) {
+        const size = i % 4 ? 1 : 2
+        box(x, y, size, size, i % 3 ? "#fffefdbe" : "#b7f6ff85")
+      } else {
+        box(x, y, 1, 4, "#b6eeff66")
+        box(x - 1, y + 4, 1, 3, "#86d5ff52")
+        if (y > goal && i % 4 === 1) box(x - 3, y + 7, 4, 1, "#aaecff80")
+      }
+    }
   }
-  for (let x of [32, 404]) {
-    box(x, 59, 64, 34, "#1b4696")
-    box(x + 2, 61, 60, 30, "#0c224b")
-    word("28", x + 33, 66, 3, 3, paper)
-  }
-  for (let x = 0; x < 504; x += 3) {
-    box(x, 154, 1, 27, "#233665")
-  }
-  box(0, 152, 504, 3, "#070e27")
-  box(0, 154, 504, 1, "#6e9ab6")
-  for (let x = 0; x < 504; x += 82) {
-    box(x, 157, 80, 16, "#101d43")
-    for (let i = 0; i < 12; i++) stroke(x + 1 + i * 6, 172, x + 7 + i * 6, 157, 2, "#232b50")
-    bolt(x + 10, 166, 1, "#ff7128")
-    word("BREAKAWAY", x + 47, 162, 1, 1, "#fcb356", 0.3)
-    box(x, 175, 78, 2, "#ff582d")
-  }
-  box(0, 179, 504, 4, "#0b303d")
-  c = ctx
-
   let ground, camX
   function vscale(z) {
     return 1 / (1 + 0.031 * (z - ground))
   }
   function Y(z) {
     const dz = z - ground
-    return r(302 - (dz * 21) / (1 + 0.0505 * dz))
+    return r(334 - (dz * 21) / (1 + 0.064 * dz))
   }
   function X(x, z) {
     return r(144 + (x - camX) * 21 * vscale(z))
   }
-  function pitch(s, tm) {
+  function pitch(s, tm, venue, weather) {
+    const [deep, band, accent, detail] = venue.zone
+    const snow = weather === "snow"
     const p = s.actors[0]
     ground = 12 - s.length + p.z
     camX = p.x * 0.16
@@ -184,46 +232,23 @@ function createRenderer(field) {
       line = Y(12),
       mid = X(0, 17)
     box(0, 0, W, H, ink)
-    c.drawImage(terrace.canvas, r(-108 - camX * 4), back - 183)
-    for (let j = 0; j < 17; j++) {
-      let a = (j * 93 + floor(tm / 42) * 47) % 551,
-        b = back - 34 - j * 6
-      if ((j * 11 + floor(tm / 17)) % 6 === 0) {
-        box(a - 1, b, 3, 1, paper)
-        box(a, b - 1, 1, 3, paper)
-      }
-    }
+    backdrop(venue, back, tm)
     // Painted turf and alternating mowing bands.
     box(0, line, W, H, "#188460")
     for (let z = floor(ground) - 4; z < 12; z++) {
       let a = Y(z + 1),
         b = Y(z)
       if (a >= H || b < 0) continue
-      box(
-        0,
-        a,
-        W,
-        b - a,
-        [
-          "#16825c",
-          "#168460",
-          "#178b61",
-          "#198d63",
-          "#1a9166",
-          "#13825b",
-          "#107b5b",
-          "#117c59",
-          "#127d5b",
-          "#137e5b",
-        ][(z + 33) % 10],
-      )
+      box(0, a, W, b - a, venue.grass[(z + 33) % 10])
+      if (snow) box(0, a, W, b - a, "#afdbff45")
+      if (weather === "rain") box(0, a, W, b - a, "#052b4652")
       for (let side of [-1, 1]) {
         let l = X(side * 8.1, z),
           ll = X(side * 8.1, z + 1)
         for (let j = 0; j < b - a; j++) {
           let u = r(ll + ((l - ll) * j) / (b - a))
-          box(side > 0 ? u : 0, a + j, side > 0 ? W - u : u, 1, "#082a45a8")
-          box(u - 1, a + j, 3, 1, "#d1e6c9")
+          box(side > 0 ? u : 0, a + j, side > 0 ? W - u : u, 1, snow ? "#c7e5f2" : "#082a45a8")
+          box(u - 1, a + j, 3, 1, snow ? paper : "#d1e6c9")
           box(u + side * 5 - 1, a + j, 2, 1, (z + 100) % 2 === 0 ? "#fb723d" : "#fdefba")
         }
       }
@@ -232,7 +257,12 @@ function createRenderer(field) {
       let [xx, z, n] = pt,
         y = Y(z),
         x = X(xx, z)
-      if (z > 12 || x < -4 || x > W || y > H) continue
+      if (z < ground - 4 || z > 12 || x < -4 || x > W || y > H) continue
+      if (snow && n > 0.73) box(x - 2, y, n > 0.94 ? 7 : 4, n > 0.94 ? 2 : 1, "#e8faff70")
+      if (weather === "rain" && n > 0.86) {
+        box(x - 6, y, 11, 2, "#0e24492b")
+        box(x - 3, y + 1, 5, 1, n > 0.94 ? detail + "80" : "#71bdef70")
+      }
       box(
         x,
         y,
@@ -270,23 +300,23 @@ function createRenderer(field) {
       }
     }
     // Inlaid end-zone lettering.
-    box(0, back, W, line - back, "#143669")
+    box(0, back, W, line - back, deep)
     for (let y = back; y < line; y++) {
       let q = (y - back) / (line - back)
       for (let i = -14; i <= 14; i++) {
-        box(mid + (i * 24 - 22 * q) * (1 + 0.2 * q), y, 12, 1, "#183c71")
+        box(mid + (i * 24 - 22 * q) * (1 + 0.2 * q), y, 12, 1, band)
       }
     }
     box(0, back, W, 2, "#fcf1cc")
-    box(0, back + 3, W, 2, "#ff7229")
+    box(0, back + 3, W, 2, accent)
     let sy = clamp(r((line - back) / 24), 1, 5),
       wy = r((back + line - 7 * sy) / 2) - 2
     let sx = line - back > 138 ? 4 : line - back > 61 ? 3 : 2
     for (let j = 5; j >= 1; j--)
-      word("BREAKAWAY", mid - j * 0.4, wy + j, sx, sy, j > 2 ? "#091e43" : "#ff6831", 1)
+      word("BREAKAWAY", mid - j * 0.4, wy + j, sx, sy, j > 2 ? ink : accent, 1)
     word("BREAKAWAY", mid, wy, sx, sy, "#fff0bd", 1)
     for (let side of [-1, 1]) {
-      bolt(mid + side * (sx * 27 + 17), wy + sy * 3.7, 2, gold)
+      bolt(mid + side * (sx * 27 + 17), wy + sy * 3.7, 2, detail)
       for (let j = 0; j < 3; j++)
         stroke(
           mid + side * (sx * 27 + 34 + j * 7) - 4,
@@ -294,10 +324,10 @@ function createRenderer(field) {
           mid + side * (sx * 27 + 34 + j * 7) + 3,
           wy + sy * 2.3,
           3,
-          "#ff8648",
+          accent,
         )
     }
-    box(0, line - 3, W, 2, "#ff7934")
+    box(0, line - 3, W, 2, accent)
     box(0, line, W, 3, "#fffcdd")
     // Uprights. The padded support stays behind the play.
     let x = X(0, 22),
@@ -307,40 +337,47 @@ function createRenderer(field) {
     box(x - 2, base - 20, 4, 21, "#395790")
     box(x - 1, base - 38, 3, 20, gold)
     box(x - w, base - 40, w * 2 + 2, 3, "#ffbe28")
+    const top = base - r(116 * vscale(22))
     for (let k of [-1, 1]) {
-      box(x + w * k - 1, base - 93, 3, 56, "#ffc52c")
-      box(x + w * k - 1, base - 93, 1, 55, "#fff5a6")
-      box(x + w * k - 1, base - 92, 7, 3, "#ff5d32")
+      box(x + w * k - 1, top, 3, base - top - 38, "#ffc52c")
+      box(x + w * k - 1, top, 1, base - top - 39, "#fff5a6")
+      box(x + w * k - 1, top, 7, 3, "#ff5d32")
     }
+    precipitation(weather, tm, line)
   }
   // One pixel grid per pose. The silhouettes are drawn at native resolution and scaled with nearest-neighbor sampling.
   const spriteCache = new Map()
-  const warm = ["#852735", "#c23726", "#f25719", "#ff8423", "#ffc94a", "#ffed98"]
   const cold = ["#141936", "#1b2861", "#204698", "#2966bf", "#45c4fc", "#a7f5ff"]
-  function makeSprite(num, frame, lean, front, held, dive, lift) {
-    const key = [num, frame, lean, +front, +held, +dive, lift].join("/")
+  const away = ["#491731", "#902439", "#c53737", "#f5643a", "#ffb960", "#ffe2a5"]
+  function makeSprite(num, frame, lean, front, held, dive, lift, kit) {
+    const key = [
+      num,
+      frame,
+      lean,
+      +front,
+      +held,
+      +dive,
+      lift,
+      num === 28 || num === 66 ? kit.name : kit.awayRed ? "red" : "blue",
+    ].join("/")
     if (spriteCache.has(key)) return spriteCache.get(key)
     let ox = c
     c = tile(70, 72)
     let attack = num === 28 || num === 66,
       hero = num === 28,
-      pal = attack ? warm : cold,
-      trim = attack ? gold : "#48f9df",
-      glove = attack ? "#ffb820" : "#48f9eb"
+      pal = attack ? kit.jersey : kit.awayRed ? away : cold,
+      trim = attack ? kit.trim : kit.awayRed ? "#ffe562" : "#48f9df",
+      glove = attack ? kit.trim : kit.awayRed ? "#ffd558" : "#48f9eb"
     let skin =
       num === 28
         ? ["#552435", "#80312c", "#c96838", "#ffba69"]
         : ["#482038", "#72333a", "#a95138", "#ef8752"]
     let helmet = attack
-      ? ["#992e2c", "#d94316", "#ff6914", "#ff921f", "#ffd454", "#fff49e"]
+      ? kit.helmet
       : ["#375084", "#597aa6", "#80bfdf", "#c2e6ea", "#f5f5ed", "#ffffff"]
     let ph = (frame * PI) / 4,
       bob = [0, -1, -2, -1, 0, -1, -2, -1][frame]
     c.translate(35, 63)
-    if (dive) {
-      c.translate(19 * lean, -3)
-      c.rotate((-lean * PI) / 2)
-    }
     // Knees, striped socks and cleats
     for (let side of [-1, 1]) {
       const stride = cos(ph) * side,
@@ -354,13 +391,20 @@ function createRenderer(field) {
       stroke(k + side, ky, foot, y, 7, ink)
       stroke(k + side, ky, foot, y, 5, "#79a2c5")
       stroke(k, ky, foot - 1, y, 3, "#f2f3dd")
-      stroke(k, -17, k + side, ky, 7, attack ? "#21325b" : "#09849d")
-      stroke(k - 1, -17, k + side - 1, ky, 3, attack ? "#3c4974" : "#31d5cb")
-      box(k + side * 3 - 1, ky - 5, 2, 6, attack ? pal[3] : ice)
+      stroke(k, -17, k + side, ky, 7, attack ? kit.pants[0] : kit.awayRed ? "#5c1b37" : "#09849d")
+      stroke(
+        k - 1,
+        -17,
+        k + side - 1,
+        ky,
+        3,
+        attack ? kit.pants[1] : kit.awayRed ? "#db4739" : "#31d5cb",
+      )
+      box(k + side * 3 - 1, ky - 5, 2, 6, attack ? pal[3] : trim)
       box(k + side - 2, ky + 2, 5, 2, attack ? "#0e224c" : "#095979")
       box(foot - 3, y - 1, 7, 4, ink)
       box(foot - 2, y - 2, 5, 6, ink)
-      box(foot - 2, y - 1, 5, 3, attack ? pal[2] : ice)
+      box(foot - 2, y - 1, 5, 3, trim)
       if (stride > 0.1 && !held) {
         box(foot - 2, y + 1, 5, 2, "#313f64")
         box(foot - 2, y + 1, 1, 1, paper)
@@ -369,7 +413,7 @@ function createRenderer(field) {
     }
     c.translate((lean * 1.5) | 0, bob)
     box(-8, -23, 16, 7, ink)
-    box(-7, -20, 14, 4, attack ? "#273866" : "#1398ad")
+    box(-7, -20, 14, 4, attack ? kit.pants[0] : kit.awayRed ? "#7d183e" : "#1398ad")
     box(-6, -17, 12, 2, ink)
     box(-7, -22, 14, 2, "#c6e3df")
     box(-1, -22, 3, 2, "#435279")
@@ -466,8 +510,8 @@ function createRenderer(field) {
     box(-8, -4, 3, 2, helmet[5])
     for (let y = -9; y <= (front ? 0 : 7); y++) {
       let x = r(off * (front ? (y + 10) / 10 : -(y + 1) / 11))
-      box(x - 2, y, 5, 1, attack ? "#ffe576" : "#20448f")
-      box(x - 1, y, 3, 1, attack ? "#162348" : "#13cdd4")
+      box(x - 2, y, 5, 1, attack ? kit.trim : kit.awayRed ? "#92182d" : "#20448f")
+      box(x - 1, y, 3, 1, attack ? kit.stripe : kit.awayRed ? "#ffb425" : "#13cdd4")
     }
     for (let k of [-1, 1]) {
       let x = 9 * k
@@ -496,6 +540,7 @@ function createRenderer(field) {
     }
     const img = c.canvas
     c = ox
+    if (spriteCache.size >= 480) spriteCache.delete(spriteCache.keys().next().value)
     spriteCache.set(key, img)
     return img
   }
@@ -507,8 +552,8 @@ function createRenderer(field) {
       k = clamp(vscale(z), 0.52, 1.12) * (s.block.includes(a) ? 1.06 : 1)
     const step = tm * (i === 0 ? 0.43 : 0.34) + i * 2
     const frame = a.down ? 5 : floor(step) % 8
-    const lean = a.down ? -a.sign : abs(a.vx) > 0.75 ? Math.sign(a.vx) : 0
-    const facing = a.num !== 66 && i !== 0 && !a.passed
+    const lean = a.down ? a.sign : abs(a.vx) > 0.75 ? Math.sign(a.vx) : 0
+    const facing = a.num !== 66 && i !== 0 && (!a.passed || a.down)
     return { a, x, y, k, i, step, frame, lean, facing }
   }
   function base(v, tm) {
@@ -520,6 +565,11 @@ function createRenderer(field) {
     oval(x, y, r(k * (a.down ? 23 : 14)), r(k * 4), "#082344")
     c.restore()
     if (a.locked && !a.passed) {
+      if (a.pursuing) {
+        // The tip points to the side the hunter has already committed to.
+        const dx = a.sign * 6
+        for (let j = 0; j < 5; j++) box(x + dx - j, y + 14 - j, 1 + 2 * j, 1, j < 2 ? gold : flame)
+      }
       // The red chevrons appear when this defender can no longer change his target.
       for (let side of [-1, 1]) {
         let ex = x + side * 12 * k
@@ -540,14 +590,51 @@ function createRenderer(field) {
       for (let n = 0; n < 5; n++) box(x - n, cy + n, 1 + 2 * n, 1, n === 0 ? paper : gold)
     }
   }
-  function person(v, s, tm) {
-    const { a, x, y, k, i, step, frame, lean, facing } = v
+  function kickUp(x, y, age, dir, weather) {
+    const wet = weather === "rain",
+      snow = weather === "snow"
+    for (let j = 0; j < 13; j++) {
+      const t = (age - (j % 4)) / 12
+      if (t < 0 || t > 1) continue
+      const px = x - dir * (7 + t * (9 + j * 2)),
+        py = y + 17 * t - sin(t * PI) * (wet ? 12 : 6) * (1 + (j % 4) * 0.22)
+      const color = snow
+        ? "#edffff"
+        : wet
+          ? j % 2
+            ? "#b1f5ff"
+            : "#65c2ff"
+          : j % 2
+            ? "#c3df6b"
+            : "#6cbd4d"
+      box(px, py, (j % 3) + 1, wet ? 3 : 2, color)
+    }
+  }
+  function person(v, s, tm, style) {
+    const { a, x, y, k, i, frame, lean, facing } = v
     let hold = a.held
     let win = i === 0 && s.outcome === "td",
       age = tm - s.tick
     let lift = win ? clamp(floor(age / 3), 0, 4) : 0
     let hop = win ? r(sin(PI * clamp((age - 7) / 26)) * 12) : 0
-    let img = makeSprite(a.num, win ? 2 : frame, win ? 0 : lean, facing, hold, a.down, lift)
+    const caught = s.tackler && (i === 0 || a.num === s.tackler)
+    const dive = a.down || a.num === s.tackler
+    const img = makeSprite(a.num, win ? 2 : frame, win ? 0 : lean, facing, hold, dive, lift, style.kit)
+    const cutting = i === 0 && !s.done && s.tick - a.cutAt < 16 && lean !== 0
+    if (cutting) kickUp(x, y, s.tick - a.cutAt, lean, style.weather)
+    if (i === 0 && !s.done && s.tick > 0 && style.weather !== "clear") {
+      for (let foot of [-1, 1]) {
+        const z = (tm + (foot === 1 ? 7 : 0)) % 14
+        if (z < 7)
+          box(
+            x + 6 * foot - z * a.vx * 0.21 - 3,
+            y + 3 + z * 2,
+            5,
+            2,
+            style.weather === "rain" ? "#8fdceda1" : "#e1ffffb8",
+          )
+      }
+    }
     const stride = !a.down && s.tick > 1 && !hold && !s.done
     if (stride) {
       for (let j = 0; j < 6; j++) {
@@ -555,25 +642,56 @@ function createRenderer(field) {
           dx = sin((j + 1) * 151 + i) * 9
         let tx = x - f * a.vx * 5 + dx,
           ty = y - (facing ? 1 : -1) * f * 23
-        box(tx, ty, 1 + (j % 2), 1, j % 2 ? "#a4d563" : "#3eaa55")
+        box(
+          tx,
+          ty,
+          1 + (j % 2),
+          1,
+          style.weather === "rain"
+            ? "#8cd4fa"
+            : style.weather === "snow"
+              ? "#efffff"
+              : j % 2
+                ? "#a4d563"
+                : "#3eaa55",
+        )
       }
     }
     const runner = s.actors[0]
     let over =
       !s.done && i !== 0 && a.z < runner.z && runner.z - a.z < 2.25 && abs(a.x - runner.x) < 1.35
     if (over) c.globalAlpha = 0.65
-    c.drawImage(img, x - r(35 * k), y - r(63 * k) - hop, r(70 * k), r(70 * k))
+    // Plant the outside foot on a cut. A missed dive tips about the hips and
+    // follows a short arc before landing, independent of the collision model.
+    if (caught || a.down || cutting) {
+      const fallen = caught || a.down
+      const direction = caught
+        ? s.actors.find((d) => d.num === s.tackler).x > runner.x
+          ? -1
+          : 1
+        : a.sign
+      const t = clamp((caught ? age : a.down ? tm - a.passedAt : s.tick - a.cutAt) / (fallen ? 11 : 12))
+      const pivot = r(20 * k)
+      const pitch = fallen ? direction * PI * 0.5 * t : lean * 0.17 * sin(PI * t)
+      const dx = fallen ? direction * t * (i === 0 ? 12 : 4) : 0
+      const dy = fallen ? t * (pivot - 8) - sin(t * PI) * (caught ? 2 : 5) : sin(t * PI) * 2
+      c.save()
+      c.translate(r(x + dx), r(y - pivot + dy))
+      c.rotate(pitch)
+      c.drawImage(img, -r(35 * k), pivot - r(63 * k), r(70 * k), r(70 * k))
+      c.restore()
+    } else c.drawImage(img, x - r(35 * k), y - r(63 * k) - hop, r(70 * k), r(70 * k))
     if (over) c.globalAlpha = 1
   }
 
-  return function paint(s, tm) {
-    pitch(s, tm)
+  function paint(s, tm, style) {
+    pitch(s, tm, style.venue, style.weather)
     const actors = s.actors
       .map((a, i) => details(a, i, s.tick, s))
       .filter((v) => v.y < 453 && v.y > -5)
       .sort((a, b) => b.a.z - a.a.z)
     for (const p of actors) base(p, tm)
-    for (const p of actors) person(p, s, tm)
+    for (const p of actors) person(p, s, tm, style)
     const t = s.actors[0].z - 4.6
     if (t >= 0 && t < 1.6) {
       const q = t / 1.6,
@@ -583,7 +701,7 @@ function createRenderer(field) {
         box(o.x + cos(a) * 22 * q, o.y - 33 + sin(a) * 17 * q, 3, 2, k % 2 ? paper : gold)
       }
     }
-    if (s.tackler) {
+    if (s.tackler && tm - s.tick < 14) {
       const p = actors.find((a) => a.i === 0),
         d = actors.find((a) => a.a.num === s.tackler)
       let x = (p.x + d.x) / 2,
@@ -602,6 +720,24 @@ function createRenderer(field) {
     }
     if (s.outcome === "td") {
       let u = tm - s.tick
+      for (let side of [-1, 1]) {
+        const phase = clamp((u - (side > 0 ? 7 : 1)) / 27)
+        if (phase === 0 || phase === 1) continue
+        for (let i = 0; i < 18; i++) {
+          const angle = (i * PI) / 9,
+            radius = (1 - (1 - phase) ** 2) * (i % 2 ? 30 : 40)
+          const fx = W / 2 + side * 91 + cos(angle) * radius,
+            fy = 51 + sin(angle) * radius + phase * phase * 18
+          stroke(
+            fx,
+            fy,
+            fx + cos(angle) * 5,
+            fy + sin(angle) * 5,
+            phase < 0.7 ? 2 : 1,
+            i % 2 ? paper : style.venue.zone[3],
+          )
+        }
+      }
       for (let i = 0; i < 92; i++) {
         let t = (u * 1.9 + sin(i * 2) * 262 + 225) % 396
         if (t < 0 || t > u * 12) continue
@@ -609,4 +745,6 @@ function createRenderer(field) {
       }
     }
   }
+  const preview = (kit) => makeSprite(28, 1, 0, true, false, false, 0, kit)
+  return { paint, preview }
 }
