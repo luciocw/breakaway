@@ -1,0 +1,36 @@
+name: Versão do cliente
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versão sem o prefixo v
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test tests/*.test.cjs
+      - run: |
+          node scripts/package.mjs "$VERSION"
+          sha256sum dist/*.tgz > "$RUNNER_TEMP/check"
+          node scripts/package.mjs "$VERSION"
+          sha256sum -c "$RUNNER_TEMP/check"
+      - name: Publicar versão nova
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" dist/*.tgz dist/manifest.json --target "$GITHUB_SHA" --title "Breakaway $VERSION" --notes "Cliente isolado e motor para integração. Consulte o manifesto para conferir o SHA-256."

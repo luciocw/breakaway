@@ -162,3 +162,5 @@ duas gerações. Publique o tgz e o manifest.json de dist em uma release vX.Y.Z
 do mesmo commit. Nunca sobrescreva uma release. O consumidor fixa o arquivo no
 lockfile e importa `@luciocw/breakaway/client` ou `@luciocw/breakaway/engine`.
 O Pages continua seguindo a main independentemente da versão adotada no site.
+
+O workflow manual **Versão do cliente** executa essa sequência na main. Informe a versão sem o prefixo v.
