@@ -106,3 +106,47 @@ test("Há caminhos livres até após atingir a velocidade máxima.", () => {
     }
   }
 })
+
+test("O marcador antecipa o corte e mantém o alvo depois de se comprometer", () => {
+  const s = play()
+  run(s, (s) => (s.tick >= 26 && s.tick < 38 ? 1 : 0))
+  advance(s)
+  const [front] = s.fronts
+  // Same position and previous escapes. Only the lateral velocity changes.
+  while (front.z - s.actors[0].z > 6.6 + s.speed / HZ) step(s, 0)
+  const a = structuredClone(s),
+    b = structuredClone(s)
+  a.actors[0].lateral = -4
+  b.actors[0].lateral = 4
+  step(a, 0)
+  step(b, 0)
+  function pursuit(round) {
+    const defenders = round.fronts[0].contacts.filter((d) => d.pursuing)
+    assert.equal(defenders.length, 1)
+    return defenders[0]
+  }
+  const left = pursuit(a),
+    right = pursuit(b)
+  assert.equal(left.num, right.num)
+  assert.ok(left.aim < right.aim)
+  const target = right.aim
+  for (let i = 0; i < 20; i++) step(b, -1)
+  assert.equal(right.aim, target)
+})
+test("As tendências de fuga valem só para a partida em andamento", () => {
+  const a = play(),
+    b = play()
+  run(a, (s) => (s.tick >= 26 && s.tick < 38 ? 1 : 0))
+  run(b, (s) => (s.tick >= 26 && s.tick < 38 ? -1 : 0))
+  advance(a)
+  advance(b)
+  assert.ok(a.tendencies[0] > 0 && b.tendencies[0] < 0)
+  while (!a.fronts[0].locked) {
+    step(a, 0)
+    step(b, 0)
+  }
+  assert.ok(
+    a.fronts[0].contacts.find((d) => d.pursuing).aim > b.fronts[0].contacts.find((d) => d.pursuing).aim,
+  )
+  assert.deepEqual(play().tendencies, [0, 0, 0, 0])
+})

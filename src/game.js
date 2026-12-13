@@ -35,7 +35,7 @@ const Game = (() => {
       s.actors.push(d)
       return d
     })
-    s.fronts.push({ z, contacts, locked: false })
+    s.fronts.push({ z, contacts, locked: false, depth: n, beaten: false })
   }
   function rush(s) {
     s.phase = "run"
@@ -46,7 +46,7 @@ const Game = (() => {
     s.done = false
     s.speed = Math.min(11.5, 8.5 + s.score * 0.35)
     s.length = s.score === 0 ? 20 : s.score < 4 ? 30 : 40
-    s.actors = [athlete(28, 0, 0)]
+    s.actors = [{ ...athlete(28, 0, 0), lateral: 0, cutAt: -20 }]
     s.fronts = []
     const first = s.score === 0
     const lanes = s.length === 20 ? [8.7, 16.5] : s.length === 30 ? [9, 17.5, 26] : [9, 18, 27, 36]
@@ -74,7 +74,7 @@ const Game = (() => {
     s.actors.push(tackle, edge)
   }
   function create(seed = 1) {
-    const s = { seed: seed >>> 0, score: 0, lives: LIVES }
+    const s = { seed: seed >>> 0, score: 0, lives: LIVES, tendencies: [0, 0, 0, 0] }
     rush(s)
     s.phase = "ready"
     return s
@@ -108,19 +108,36 @@ const Game = (() => {
       s.wait = s.lives ? 38 : 0
     }
   }
+  function commitFront(s, runner, front) {
+    // Read recent movement, never the pending input. After the first TD, the closest
+    // defender pursues the projected cut while teammates contain the other gaps.
+    const habit = s.tendencies[front.depth]
+    const anticipation = Math.min(0.12, 0.055 + s.score * 0.012)
+    const projection = limit(runner.x + runner.lateral * anticipation + habit * 0.45, -EDGE, EDGE)
+    const pursuit = front.contacts.reduce((a, b) =>
+      Math.abs(a.zone - projection) <= Math.abs(b.zone - projection) ? a : b,
+    )
+    front.locked = true
+    for (const d of front.contacts) {
+      d.pursuing = s.score > 0 && d === pursuit
+      const shift = d.pursuing
+        ? limit((projection - d.zone) * 0.78, -1.32, 1.32)
+        : limit((runner.x - d.zone) * 0.46, -0.82, 0.82)
+      d.aim = limit(d.zone + shift, -EDGE, EDGE)
+      d.locked = true
+      d.sign = Math.sign(d.aim - d.x)
+    }
+  }
   function defend(s, p, front) {
     const ahead = front.z - p.z
     if (ahead > 27 || ahead < -6) return
     const reach = 6.6
-    if (!front.locked && ahead <= reach) {
-      front.locked = true
-      for (const d of front.contacts) {
-        // Commit once. A defender cannot steer back into a late cut.
-        const shift = limit((p.x - d.zone) * 0.46, -0.82, 0.82)
-        d.aim = limit(d.zone + shift, -EDGE, EDGE)
-        d.locked = true
-        d.sign = d.aim > d.x ? 1 : -1
-      }
+    if (!front.locked && ahead <= reach) commitFront(s, p, front)
+    // Record only successful escapes. The next rush starts with a modest bias
+    // toward the side the runner actually used at this depth.
+    if (!front.beaten && ahead < -0.75) {
+      front.beaten = true
+      s.tendencies[front.depth] = s.tendencies[front.depth] * 0.4 + limit(p.x / 2, -1, 1) * 0.6
     }
     for (const d of front.contacts) {
       if (d.passed) continue
@@ -130,7 +147,11 @@ const Game = (() => {
       const approach = limit((ahead - reach) / 9, 0, 1)
       const from = d.startX * 0.62 + d.zone * 0.38
       if (!d.locked) d.x = from + (d.startX - from) * approach
-      else d.x = from + (d.aim - from) * limit(1 - ahead / reach, 0, 1)
+      else {
+        const progress = limit(1 - ahead / reach, 0, 1)
+        const lunge = d.pursuing ? progress * (2 - progress) : progress
+        d.x = from + (d.aim - from) * lunge
+      }
       d.vx = (d.x - previous) * HZ
       const gap = Math.abs(p.x - d.x)
       if (Math.abs(p.z - d.z) < 0.75 && gap < 1.12) {
@@ -139,6 +160,7 @@ const Game = (() => {
       }
       if (p.z > d.z + 0.75) {
         d.passed = true
+        d.passedAt = s.tick
         d.down = gap < 2.55
         d.sign = Math.sign(p.x - d.x) || 1
       }
@@ -154,7 +176,10 @@ const Game = (() => {
     s.tick++
     const x = p.x
     p.x = limit(x + (limit(steer, -1, 1) * CUT_SPEED) / HZ, -EDGE, EDGE)
-    p.vx = (p.x - x) * HZ
+    const vx = (p.x - x) * HZ
+    if (vx && Math.sign(p.vx) !== Math.sign(vx)) p.cutAt = s.tick
+    p.vx = vx
+    p.lateral += (vx - p.lateral) * 0.18
     // No time dilation or forward penalty on turns, including at the boundary.
     p.z = Math.min(s.length, (s.tick * s.speed) / HZ)
     moveBlock(s, p)
