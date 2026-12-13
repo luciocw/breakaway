@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#0a1025" />
+    <title>Breakaway · Corrida para o touchdown</title>
+    <meta
+      name="description"
+      content="Futebol americano em pixel art. Desvie da defesa e marque o máximo de touchdowns antes do terceiro tackle."
+    />
+    <link rel="stylesheet" href="src/style.css" />
+  </head>
+  <body>
+    <main>
+      <div class="shell">
+        <header>
+          <h1><i></i>BREAKAWAY</h1>
+          <nav aria-label="Controles">
+            <button type="button" id="help" aria-label="Como jogar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9 9a3 3 0 1 1 5 2.5Q12 12 12 15M12 16.5v1.8" />
+              </svg>
+            </button>
+            <button type="button" id="sound" aria-label="Ativar som" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M2 8h5l6-5v18l-6-5H2z" />
+                <path
+                  id="speaker"
+                  d="M16 9l6 6m0-6l-6 6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                />
+              </svg>
+            </button>
+            <button type="button" id="pause" aria-label="Pausar" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h5v18H5zm9 0h5v18h-5z" /></svg>
+            </button>
+          </nav>
+        </header>
+
+        <div id="bar">
+          <div class="cell"><small>TDs</small><b id="score">0</b></div>
+          <div class="cell" id="hearts" role="img" aria-label="3 vidas">
+            <i class="heart"></i><i class="heart"></i><i class="heart"></i>
+          </div>
+          <div class="cell"><small>RECORDE</small><b id="best">0</b></div>
+          <div id="progress"></div>
+        </div>
+        <div id="stadium">
+          <canvas
+            width="288"
+            height="400"
+            aria-label="Você controla o camisa 28. Desvie dos jogadores azuis até chegar à end zone."
+          ></canvas>
+          <div id="event" role="status" hidden></div>
+          <div class="layer" id="result" hidden aria-live="polite">
+            <div class="card">
+              <small id="eyebrow"></small>
+              <h2 id="headline"></h2>
+              <p id="line"></p>
+            </div>
+          </div>
+          <div id="foot">
+            <button class="key" id="start">JOGAR</button>
+            <div id="pad" class="btns" hidden>
+              <button aria-label="Mover para a esquerda" class="side" id="left">◀</button>
+              <div class="chip"><b id="meter"></b><span id="distance">ATÉ O TD</span></div>
+              <button aria-label="Mover para a direita" class="side" id="right">▶</button>
+            </div>
+            <div id="caption"></div>
+          </div>
+          <div id="dialog" class="layer" hidden>
+            <div class="card" role="dialog" aria-modal="true" aria-labelledby="title">
+              <small>BREAKAWAY</small>
+              <h2 id="title">COMO JOGAR</h2>
+              <div id="notes">
+                <p>
+                  O camisa 28 avança sozinho. Arraste no campo ou toque nas setas. No teclado, use ← e →
+                  ou A e D.
+                </p>
+                <p>
+                  Fuja dos azuis. Quando as marcas vermelhas aparecerem nos pés deles, eles já
+                  escolheram a direção. Hora de cortar!
+                </p>
+                <p>Cada touchdown vale um ponto. A partida termina no terceiro tackle.</p>
+              </div>
+              <button id="back" class="key">VOLTAR</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script src="src/game.js"></script>
+    <script src="src/render.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>

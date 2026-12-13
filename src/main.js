@@ -1,0 +1,288 @@
+"use strict"
+const $ = (id) => document.getElementById(id)
+const field = document.querySelector("canvas")
+const draw = createRenderer(field)
+const recordKey = "breakaway.solo.best"
+let best = 0
+try {
+  const value = Number(localStorage.getItem(recordKey))
+  if (Number.isSafeInteger(value) && value > 0) best = value
+} catch {}
+let state = Game.create(),
+  paused = false,
+  previousBest = best
+let lastFrame = performance.now(),
+  clock = 0,
+  anim = 0
+let audio,
+  enabled = false
+const keys = new Map(),
+  touches = new Map()
+let drag = null,
+  target = null,
+  minimumCut = 0,
+  cutDirection = 0
+// Turn even a quick tap into one useful cut. Opposite input overrides it immediately.
+function cut(dir) {
+  drag = null
+  target = null
+  cutDirection = dir
+  minimumCut = state.phase === "run" ? 12 : 0
+}
+function note(hz, seconds = 0.1, sweep = 1, delay = 0) {
+  if (!enabled || !audio) return
+  const o = audio.createOscillator(),
+    g = audio.createGain(),
+    at = audio.currentTime + delay
+  o.type = "triangle"
+  o.frequency.setValueAtTime(hz, at)
+  o.frequency.exponentialRampToValueAtTime(hz * sweep, at + seconds)
+  g.gain.setValueAtTime(0.2, at)
+  g.gain.exponentialRampToValueAtTime(0.0001, at + seconds)
+  o.connect(g).connect(audio.destination)
+  o.start(at)
+  o.stop(at + seconds + 0.02)
+}
+$("sound").onclick = () => {
+  if (!audio) {
+    try {
+      audio = new AudioContext()
+    } catch {
+      $("sound").disabled = true
+      return
+    }
+  }
+  enabled = !enabled
+  audio.resume()
+  $("sound").setAttribute("aria-pressed", String(enabled))
+  $("sound").setAttribute("aria-label", enabled ? "Desativar som" : "Ativar som")
+  $("speaker").setAttribute("d", enabled ? "M16 7Q21 12 16 17 M19 4Q27 12 19 20" : "M16 9l6 6m0-6l-6 6")
+  note(600, 0.16, 1.55)
+}
+function active() {
+  return !["ready", "over"].includes(state.phase)
+}
+function release() {
+  keys.clear()
+  touches.clear()
+  drag = null
+  target = null
+  minimumCut = 0
+  $("left").classList.remove("pressed")
+  $("right").classList.remove("pressed")
+}
+function sync() {
+  const { score, lives, phase } = state
+  if (score > best) {
+    best = score
+    try {
+      localStorage.setItem(recordKey, String(best))
+    } catch {}
+  }
+  $("score").textContent = score
+  $("best").textContent = best
+  $("hearts").setAttribute("aria-label", lives === 1 ? "1 vida" : lives + " vidas")
+  Array.from($("hearts").children).forEach((h, i) => h.classList.toggle("lost", i >= lives))
+  $("pause").disabled = !active()
+  $("pad").hidden = !active()
+  $("start").hidden = active()
+  $("start").textContent = phase === "over" ? "JOGAR DE NOVO" : "JOGAR"
+  $("result").hidden = phase !== "over"
+  $("caption").hidden = active()
+  $("caption").textContent = matchMedia("(pointer: coarse)").matches
+    ? "Arraste no campo ou toque nas setas."
+    : "Use ← e → ou arraste no campo."
+  $("event").hidden = phase !== "hit" && phase !== "score"
+  $("event").classList.toggle("hit", phase === "hit")
+  $("event").textContent = phase === "score" ? "TOUCHDOWN!  +1" : phase === "hit" ? "TACKLE!" : ""
+  if (phase === "score") {
+    ;[523, 659, 784, 1046].forEach((n, i) => note(n, 0.26, 1, 0.08 * i))
+  }
+  if (phase === "hit" || phase === "over") note(166, 0.28, 0.29)
+  if (phase === "over") {
+    release()
+    $("eyebrow").textContent = score > previousBest ? "NOVO RECORDE!" : "FIM DE JOGO"
+    $("headline").textContent = score === 1 ? "1 TOUCHDOWN" : score + " TOUCHDOWNS"
+    $("line").textContent = score
+      ? "Seu recorde é " + best + (best === 1 ? " TD." : " TDs.")
+      : "Corte para o lado quando o defensor vier."
+    $("caption").textContent = "Três vidas para bater seu recorde."
+  }
+}
+function begin() {
+  if (paused || active()) return
+  release()
+  previousBest = best
+  if (state.phase === "over") state = Game.create(Math.random() * 4294967296)
+  Game.start(state)
+  clock = 0
+  anim = 0
+  lastFrame = performance.now()
+  sync()
+  note(320, 0.13, 2)
+}
+function modal(help) {
+  if (paused) return
+  release()
+  paused = true
+  $("title").textContent = help ? "COMO JOGAR" : "PAUSA"
+  $("notes").hidden = !help
+  $("dialog").hidden = false
+  for (const el of document.querySelectorAll("header,#foot")) el.inert = true
+  $("back").textContent = active() ? "CONTINUAR" : "VOLTAR"
+  $("back").focus({ preventScroll: true })
+}
+function resume() {
+  paused = false
+  release()
+  $("dialog").hidden = true
+  lastFrame = performance.now()
+  for (const el of document.querySelectorAll("header,#foot")) el.inert = false
+}
+$("back").onclick = resume
+$("pause").onclick = () => modal(false)
+$("help").onclick = () => modal(true)
+$("start").onclick = begin
+function loseFocus() {
+  release()
+  if (active()) modal(false)
+}
+window.addEventListener("blur", loseFocus)
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) loseFocus()
+})
+
+const directions = { ArrowLeft: -1, ArrowRight: 1, KeyA: -1, KeyD: 1 }
+window.addEventListener("keydown", (e) => {
+  if (e.altKey || e.metaKey || e.ctrlKey) return
+  if (e.code === "KeyP" || e.code === "Escape") {
+    e.preventDefault()
+    if (!e.repeat) {
+      if (paused) resume()
+      else if (active()) modal(false)
+    }
+    return
+  }
+  if (paused) return
+  if (directions[e.code]) {
+    e.preventDefault()
+    if (!e.repeat) {
+      if (state.phase === "ready") begin()
+      if (active()) {
+        cut(directions[e.code])
+        keys.set(e.code, directions[e.code])
+      }
+    }
+  } else if (e.code === "Space" || e.code === "Enter") {
+    if (e.target.tagName === "BUTTON" && e.target.matches(":focus-visible")) return
+    e.preventDefault()
+    if (!e.repeat) begin()
+  }
+})
+window.addEventListener("keyup", (e) => keys.delete(e.code))
+for (const [id, direction] of [
+  ["left", -1],
+  ["right", 1],
+]) {
+  const button = $(id)
+  button.onpointerdown = (e) => {
+    e.preventDefault()
+    if (paused || !active()) return
+    button.setPointerCapture(e.pointerId)
+    cut(direction)
+    touches.set(e.pointerId, direction)
+  }
+  button.onlostpointercapture =
+    button.onpointerup =
+    button.onpointercancel =
+      (e) => touches.delete(e.pointerId)
+}
+
+field.onpointerdown = (e) => {
+  if (paused || drag || state.phase === "over") return
+  if (!active()) begin()
+  field.setPointerCapture(e.pointerId)
+  minimumCut = 0
+  drag = { id: e.pointerId, start: e.clientX, x: e.clientX, origin: state.actors[0].x }
+  target = drag.origin
+}
+field.onpointermove = (e) => {
+  if (!drag || drag.id !== e.pointerId) return
+  drag.x = e.clientX
+  target = Math.max(
+    -Game.EDGE,
+    Math.min(Game.EDGE, drag.origin + ((e.clientX - drag.start) * 17) / field.clientWidth),
+  )
+}
+field.onpointerup = field.onlostpointercapture = (e) => {
+  if (drag?.id === e.pointerId) drag = null
+}
+field.onpointercancel = (e) => {
+  if (drag?.id === e.pointerId) {
+    drag = null
+    target = null
+  }
+}
+function steer() {
+  if (touches.size) return Array.from(touches.values()).at(-1)
+  if (keys.size) return Array.from(keys.values()).at(-1)
+  if (minimumCut > 0) return cutDirection
+  if (target === null) return 0
+  // A short swipe still reaches its destination after the finger lifts.
+  return Math.max(-1, Math.min(1, ((target - state.actors[0].x) * Game.HZ) / Game.CUT_SPEED))
+}
+function step() {
+  const prev = state.phase
+  Game.step(state, steer())
+  if (minimumCut > 0) minimumCut--
+  if (state.phase !== prev) {
+    target = null
+    minimumCut = 0
+    if (drag && state.phase === "run") {
+      drag.start = drag.x
+      drag.origin = state.actors[0].x
+    }
+    sync()
+  }
+}
+let meter = -1
+function display() {
+  const remaining = Math.ceil(state.length - state.actors[0].z)
+  if (meter !== remaining) {
+    meter = remaining
+    $("meter").textContent =
+      meter === 0
+        ? state.score + (state.score === 1 ? " TD" : " TDs")
+        : meter + (meter === 1 ? " JARDA" : " JARDAS")
+    $("distance").textContent = meter === 0 ? "NA PARTIDA" : "ATÉ O TD"
+  }
+  const direction = steer()
+  $("left").classList.toggle("pressed", direction < 0)
+  $("right").classList.toggle("pressed", direction > 0)
+  $("progress").style.transform = "scaleX(" + state.actors[0].z / state.length + ")"
+  draw(state, anim)
+}
+function frame(t) {
+  const dt = Math.min(150, Math.max(0, t - lastFrame))
+  lastFrame = t
+  if (!paused) {
+    if (active()) {
+      clock += dt
+      let changed = false
+      while (clock >= 1000 / Game.HZ && active()) {
+        clock -= 1000 / Game.HZ
+        step()
+        changed = true
+        anim = state.done ? anim + 1 : state.tick
+      }
+      if (changed) display()
+    } else if (state.phase === "ready") {
+      anim += dt * 0.06
+      if (Math.floor(anim / 6) !== Math.floor((anim - dt * 0.06) / 6)) display()
+    }
+  }
+  requestAnimationFrame(frame)
+}
+sync()
+display()
+requestAnimationFrame(frame)
