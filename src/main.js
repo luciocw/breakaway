@@ -169,13 +169,11 @@ $("back").onclick = resume
 $("pause").onclick = () => modal(false)
 $("help").onclick = () => modal(true)
 $("start").onclick = begin
-function loseFocus() {
-  release()
-  if (active()) modal(false)
-}
-window.addEventListener("blur", loseFocus)
+// A visible mobile browser can lose focus mid-swipe. Keep pointer capture
+// and the current route intact, but clear keys that may miss their keyup.
+window.addEventListener("blur", () => keys.clear())
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) loseFocus()
+  if (document.hidden && active()) modal(false)
 })
 
 const commands = { Space: "spin", ArrowUp: "hurdle", KeyW: "hurdle", ArrowDown: "arm", KeyS: "arm" }
@@ -242,8 +240,10 @@ for (const [id, direction] of [
       (e) => touches.delete(e.pointerId)
 }
 
+field.oncontextmenu = (e) => e.preventDefault()
 field.onpointerdown = (e) => {
   if (paused || drag || state.phase === "over") return
+  e.preventDefault()
   const running = state.phase === "run"
   if (!active()) begin()
   field.setPointerCapture(e.pointerId)
@@ -259,7 +259,7 @@ field.onpointerdown = (e) => {
   }
   target = drag.origin
 }
-field.onpointermove = (e) => {
+function trackGesture(e) {
   if (!drag || drag.id !== e.pointerId) return
   const dx = Math.abs(e.clientX - drag.start),
     dy = e.clientY - drag.y
@@ -268,7 +268,7 @@ field.onpointermove = (e) => {
     drag = target = null
     return
   }
-  if (dx > 10) drag.horizontal = true
+  if (dx > 10 && dx >= Math.abs(dy)) drag.horizontal = true
   if (dx > 6 || Math.abs(dy) > 6) drag.tap = false
   drag.x = e.clientX
   target = Math.max(
@@ -276,15 +276,15 @@ field.onpointermove = (e) => {
     Math.min(Game.EDGE, drag.origin + ((e.clientX - drag.start) * 17) / field.clientWidth),
   )
 }
+field.onpointermove = trackGesture
 field.onpointerup = (e) => {
+  // Fast flicks may deliver the final displacement only on pointerup.
+  trackGesture(e)
   if (drag?.id !== e.pointerId) return
   if (drag.tap && e.timeStamp - drag.time < 240) special("spin")
   drag = null
 }
-field.onlostpointercapture = (e) => {
-  if (drag?.id === e.pointerId) drag = null
-}
-field.onpointercancel = (e) => {
+field.onlostpointercapture = field.onpointercancel = (e) => {
   if (drag?.id === e.pointerId) {
     drag = null
     target = null

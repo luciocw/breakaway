@@ -216,6 +216,8 @@ nav button:hover:enabled {
   z-index: 1;
 }
 #stadium {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
   position: relative;
   line-height: 0;
   touch-action: none;

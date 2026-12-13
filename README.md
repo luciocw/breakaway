@@ -25,6 +25,8 @@ O camisa 28 avança sozinho. Você controla os cortes. Quando aparecerem as marc
 
 Cada touchdown vale um ponto e inicia outra corrida. Você começa a 20 jardas da end zone. A partir do primeiro TD, são 30 jardas. A partir do quarto, são 40, com exceção das jogadas contra Goal Line, de 20 jardas. O ritmo aumenta entre corridas e se mantém durante cada jogada, inclusive nos cortes. Cada tackle custa uma das três vidas.
 
+Para jogar com uma mão, arraste o dedo sobre o gramado para os dois lados. Um toque curto no campo aciona o giro. Para pausar, use o botão ⏸ no alto da tela. O jogo também pausa quando a página fica oculta.
+
 ### Dribles
 
 - **Salto** — A seta azul avisa que o defensor vai mergulhar. Salte pouco antes do contato. Recarga de 1,5 s.
