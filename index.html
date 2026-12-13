@@ -8,7 +8,7 @@
     <title>Breakaway · Corrida para o touchdown</title>
     <meta
       name="description"
-      content="Futebol americano em pixel art. Desvie da defesa e marque o máximo de touchdowns antes do terceiro tackle."
+      content="Futebol americano em pixel art. Avance dez jardas em quatro descidas e marque o máximo de touchdowns."
     />
     <link rel="stylesheet" href="src/style.css" />
   </head>
@@ -44,9 +44,9 @@
 
         <div id="bar">
           <div class="cell"><small>TDs</small><b id="score">0</b></div>
-          <div class="cell" id="hearts" role="img" aria-label="3 vidas">
-            <i class="heart"></i><i class="heart"></i><i class="heart"></i>
-          </div>
+          <div class="cell"><small>PONTOS</small><b id="points">0</b></div>
+          <div class="cell" id="series"><small>DESCIDA</small><b id="down">1st &amp; 10</b></div>
+          <div class="cell"><small>BOLA</small><b id="ball">ATA 25</b></div>
           <div class="cell"><small>RECORDE</small><b id="best">0</b></div>
           <div id="progress"></div>
         </div>
@@ -135,8 +135,8 @@
                 <p>Arraste ou use ← → para cortar quando aparecerem as marcas vermelhas.</p>
                 <p><b>Salto ↑</b> sobre um mergulho anunciado pela seta azul.</p>
                 <p><b>Giro · Espaço</b> para escapar de um bote de lado. <b>Braço ↓</b> para afastar um rival no ombro.</p>
-                <p>Toque nos botões ou no campo para girar. Deslize para cima ou para baixo para saltar ou estender o braço. Cada drible vence um contato.</p>
-                <p>Cada touchdown vale um ponto. A partida termina no terceiro tackle.</p>
+                <p>Toque no campo para girar. Deslize para cima ou para baixo para saltar ou estender o braço. Cada drible vence um contato.</p>
+                <p>Avance da linha azul até a amarela em quatro descidas para renovar a série. Em Goal to Go, só o TD converte. Cada TD vale 7 pontos.</p>
               </div>
               <button id="back" class="key">VOLTAR</button>
             </div>

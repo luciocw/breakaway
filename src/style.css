@@ -142,68 +142,37 @@ nav button:hover:enabled {
 }
 #bar .cell {
   flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.7cqw;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1.1cqw;
   background: #1a2b50;
-  height: 100%;
 }
 #bar .cell:first-child {
-  flex: 1.17;
+  flex: 0.65;
   background: #ff622b;
   color: #081128;
 }
-#bar .cell:nth-child(2) {
-  flex: 1.2;
+#bar #series {
+  flex: 1.65;
+  background: #103c50;
+  color: var(--aqua);
 }
-#bar small {
-  font: 700 3.08cqw/1 monospace;
-  letter-spacing: 0.035em;
+#bar #series.fourth {
+  background: #a32b27;
+  color: #fff1bd;
 }
-#bar b {
-  font: 700 8.4cqw/1 Teko;
-  margin-top: 1.2cqw;
+#bar .cell:nth-child(4) { flex: 1.15; }
+#bar small { font: 700 2.53cqw/1 monospace; }
+#bar b { font: 700 6.4cqw/0.88 Teko; white-space: nowrap; }
+#best { color: var(--accent); }
+#event.first {
+  color: var(--aqua);
+  animation: convert 0.24s ease-out;
 }
-#best {
-  color: var(--accent);
-}
-#bar #hearts {
-  gap: 1.2cqw;
-}
-.heart {
-  width: 6.3cqw;
-  height: 5.5cqw;
-  background: linear-gradient(#ffb279 0% 15%, #ff534b 15% 72%, #df3244 72%);
-  clip-path: polygon(
-    0 16%,
-    16% 16%,
-    16% 0,
-    39% 0,
-    39% 16%,
-    61% 16%,
-    61% 0,
-    84% 0,
-    84% 16%,
-    100% 16%,
-    100% 52%,
-    84% 52%,
-    84% 68%,
-    68% 68%,
-    68% 84%,
-    56% 84%,
-    56% 100%,
-    44% 100%,
-    44% 84%,
-    32% 84%,
-    32% 68%,
-    16% 68%,
-    16% 52%,
-    0 52%
-  );
-}
-.heart.lost {
-  background: #47577a;
+@keyframes convert {
+  from { transform: translateX(-50%) skew(-6deg) scale(0.72); opacity: 0; }
+  to { transform: translateX(-50%) skew(-6deg) scale(1); opacity: 1; }
 }
 #progress {
   height: 0.75cqw;

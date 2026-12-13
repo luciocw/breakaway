@@ -77,7 +77,7 @@ function release() {
   $("right").classList.remove("pressed")
 }
 function sync() {
-  const { score, lives, phase } = state
+  const { score, points, phase } = state
   if (score > best) {
     best = score
     try {
@@ -86,8 +86,11 @@ function sync() {
   }
   $("score").textContent = score
   $("best").textContent = best
-  $("hearts").setAttribute("aria-label", lives === 1 ? "1 vida" : lives + " vidas")
-  Array.from($("hearts").children).forEach((h, i) => h.classList.toggle("lost", i >= lives))
+  $("points").textContent = points
+  const { down, goal, ball } = state.series
+  $("down").textContent =
+    ["", "1st", "2nd", "3rd", "4th"][down] + " & " + (goal === 100 ? "Goal" : goal - ball)
+  $("series").classList.toggle("fourth", down === 4)
   $("pause").disabled = !active()
   $("pad").hidden = $("match").hidden = !active()
   $("formation").textContent = state.formation
@@ -99,21 +102,24 @@ function sync() {
   $("caption").textContent = matchMedia("(pointer: coarse)").matches
     ? "Arraste no campo ou toque nas setas."
     : "Use ← e → ou arraste no campo."
+  const gain =
+    (state.gain > 0 ? "+" : "") + state.gain + (Math.abs(state.gain) === 1 ? " JARDA" : " JARDAS")
   $("event").hidden = phase !== "hit" && phase !== "score"
-  $("event").classList.toggle("hit", phase === "hit")
-  $("event").textContent = phase === "score" ? "TOUCHDOWN!  +1" : phase === "hit" ? "TACKLE!" : ""
+  $("event").classList.toggle("hit", state.outcome === "hit")
+  $("event").classList.toggle("first", state.outcome === "first")
+  $("event").textContent =
+    phase === "score" ? "TOUCHDOWN!  +7" : state.outcome === "first" ? "FIRST DOWN!  " + gain : gain
   if (phase === "score") {
     ;[523, 659, 784, 1046].forEach((n, i) => note(n, 0.26, 1, 0.08 * i))
   }
-  if (phase === "hit" || phase === "over") note(166, 0.28, 0.29)
+  if (state.outcome === "first") note(520, 0.2, 1.5)
+  else if (phase === "hit" || phase === "over") note(166, 0.28, 0.29)
   if (phase === "over") {
     release()
     $("eyebrow").textContent = score > previousBest ? "NOVO RECORDE!" : "FIM DE JOGO"
     $("headline").textContent = score === 1 ? "1 TOUCHDOWN" : score + " TOUCHDOWNS"
-    $("line").textContent = score
-      ? "Seu recorde é " + best + (best === 1 ? " TD." : " TDs.")
-      : "Corte para o lado quando o defensor vier."
-    $("caption").textContent = "Três vidas para bater seu recorde."
+    $("line").textContent = points + " pontos · 4ª descida sem conversão."
+    $("caption").textContent = "Nova campanha na sua linha de 25 jardas."
   }
 }
 function begin() {
@@ -313,16 +319,27 @@ function step() {
     sync()
   }
 }
-let meter = -1
+function updateText(id, value) {
+  const node = $(id)
+  if (node.textContent !== value) node.textContent = value
+}
 function display() {
-  const remaining = Math.ceil(state.length - state.actors[0].z)
-  if (meter !== remaining) {
-    meter = remaining
-    $("meter").textContent =
-      meter === 0
-        ? state.score + (state.score === 1 ? " TD" : " TDs")
-        : meter + (meter === 1 ? " JARDA" : " JARDAS")
-    $("distance").textContent = meter === 0 ? "NA PARTIDA" : "ATÉ O TD"
+  const { series, length, actors, phase } = state
+  const home = Teams.list.has(style.kit.name) ? style.kit.name : "ATA"
+  updateText(
+    "ball",
+    series.ball === 50
+      ? "50"
+      : series.ball < 50
+        ? home + " " + series.ball
+        : "ADV " + (100 - series.ball),
+  )
+  const remaining = Math.ceil(length - Math.max(Game.LOS, actors[0].z))
+  updateText("meter", remaining + (remaining === 1 ? " JARDA" : " JARDAS"))
+  if (phase === "run" && state.crossed !== null) {
+    $("event").hidden = state.tick - state.crossed >= 45
+    $("event").classList.add("first")
+    updateText("event", "FIRST DOWN!")
   }
   if (active()) {
     const last = state.escape
@@ -343,7 +360,8 @@ function display() {
   const direction = steer()
   $("left").classList.toggle("pressed", direction < 0)
   $("right").classList.toggle("pressed", direction > 0)
-  $("progress").style.transform = "scaleX(" + state.actors[0].z / state.length + ")"
+  $("progress").style.transform =
+    "scaleX(" + Math.max(0, (state.actors[0].z - Game.LOS) / (state.length - Game.LOS)) + ")"
   draw(state, anim, style)
 }
 function frame(t) {

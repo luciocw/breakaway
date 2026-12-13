@@ -83,28 +83,29 @@ test("Um cornerback ultrapassado pode alcançar o RB durante um giro tardio", ()
   until(s, 127)
   assert.ok(corner.z > z)
   assert.equal(s.tackler, corner.num)
-  assert.equal(s.lives, 2)
+  assert.equal(s.outcome, "first")
+  assert.equal(s.series.down, 1)
 })
 
 test("Cada formação distribui os mesmos 11 defensores entre linha, linebackers e secundária", () => {
   const s = create()
   start(s)
-  for (const [name, dl, lb, db] of [
-    ["4–3", 4, 3, 4],
-    ["3–4", 3, 4, 4],
-    ["Nickel", 4, 2, 5],
-    ["Dime", 4, 1, 6],
-    ["Goal Line", 5, 3, 3],
+  for (const [name, dl, lb, db, down, ball] of [
+    ["4–3", 4, 3, 4, 1, 25],
+    ["3–4", 3, 4, 4, 3, 33],
+    ["Nickel", 4, 2, 5, 2, 28],
+    ["Dime", 4, 1, 6, 2, 23],
+    ["Goal Line", 5, 3, 3, 4, 34],
   ]) {
+    s.series = { down, ball, goal: 35 }
+    s.wait = 1
+    step(s, 0)
     assert.equal(s.formation, name)
     const defenders = s.actors.filter((a) => !a.attack)
     assert.equal(s.blocks.length, dl)
     assert.equal(defenders.filter((a) => a.role === "LB").length, lb)
     assert.equal(defenders.filter((a) => ["SS", "FS", "CB"].includes(a.role)).length, db)
     assert.equal(new Set(s.blocks.map((b) => b.blocker)).size, dl)
-    s.score++
-    s.wait = 1
-    step(s, 0)
   }
 })
 

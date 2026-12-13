@@ -243,7 +243,7 @@ function createRenderer(field) {
   }
   function Y(z) {
     const dz = z - ground
-    return r(334 - (dz * 21) / (1 + 0.064 * dz))
+    return r(334 - (dz * 21) / (1 + 0.082 * dz))
   }
   function X(x, z) {
     return r(144 + (x - camX) * 21 * vscale(z))
@@ -265,7 +265,7 @@ function createRenderer(field) {
       let a = Y(z + 1),
         b = Y(z)
       if (a >= H || b < 0) continue
-      box(0, a, W, b - a, venue.grass[(z + 33) % 10])
+      box(0, a, W, b - a, venue.grass[(z + 113) % 10])
       if (snow) box(0, a, W, b - a, "#afdbff45")
       if (weather === "rain") box(0, a, W, b - a, "#052b4652")
       for (let side of [-1, 1]) {
@@ -280,8 +280,9 @@ function createRenderer(field) {
       }
     }
     for (let pt of noise) {
-      let [xx, z, n] = pt,
-        y = Y(z),
+      let [xx, z, n] = pt
+      z += Math.floor((ground + 43 - z) / 47) * 47
+      const y = Y(z),
         x = X(xx, z)
       if (z < ground - 4 || z > 12 || x < -4 || x > W || y > H) continue
       if (snow && n > 0.73) box(x - 2, y, n > 0.94 ? 7 : 4, n > 0.94 ? 2 : 1, "#e8faff70")
@@ -301,6 +302,10 @@ function createRenderer(field) {
       let y = Y(z),
         u = vscale(z)
       if (y > H) continue
+      if (z - ground > 27) {
+        if ((z + 8) % 5 === 0) box(0, y, W, 1, "#b7e4bd88")
+        continue
+      }
       if ((z + 8) % 5 === 0) {
         box(0, y, W, 2, "#b7e4bd")
         box(0, y + 2, W, 1, "#cefacc55")
@@ -310,10 +315,11 @@ function createRenderer(field) {
       }
     }
 
-    for (let number = 10; number <= 40; number += 10) {
-      const z = 12 - number,
+    for (let yards = 10; yards <= 90; yards += 10) {
+      const number = Math.min(yards, 100 - yards),
+        z = 12 - yards,
         y = Y(z)
-      if (y > 424 || y < 4) continue
+      if (z < ground - 4 || z > ground + 34 || y > 424 || y < 4) continue
       const size = clamp(r(vscale(z) * 3), 1, 3)
       for (let i of [-1, 1]) {
         const x = X(i * 5.15, z)
@@ -325,11 +331,14 @@ function createRenderer(field) {
         for (let k = 0; k <= size; k++) box(x - k, y - 8 * size + k, k * 2 + 1, 1, "#c5e7c0")
       }
     }
-    if (p.z < Game.LOS) {
-      const z = 12 - s.length + Game.LOS + 0.4
+    function fieldLine(distance, color) {
+      const z = 12 - s.length + distance
+      if (z < ground - 4) return
       const left = X(-8, z)
-      box(left, Y(z), X(8, z) - left, 2, "#61cfffbd")
+      box(left, Y(z), X(8, z) - left, 3, color)
     }
+    fieldLine(Game.LOS, "#46baff")
+    if (s.marker < s.length) fieldLine(s.marker, "#ffdf32")
     // Inlaid end-zone lettering.
     box(0, back, W, line - back, deep)
     for (let y = back; y < line; y++) {
@@ -340,23 +349,25 @@ function createRenderer(field) {
     }
     box(0, back, W, 2, "#fcf1cc")
     box(0, back + 3, W, 2, accent)
-    let sy = clamp(r((line - back) / 24), 1, 5),
-      wy = r((back + line - 7 * sy) / 2) - 2
-    let sx = line - back > 138 ? 4 : line - back > 61 ? 3 : 2
-    for (let j = 5; j >= 1; j--)
-      word("BREAKAWAY", mid - j * 0.4, wy + j, sx, sy, j > 2 ? ink : accent, 1)
-    word("BREAKAWAY", mid, wy, sx, sy, "#fff0bd", 1)
-    for (let side of [-1, 1]) {
-      bolt(mid + side * (sx * 27 + 17), wy + sy * 3.7, 2, detail)
-      for (let j = 0; j < 3; j++)
-        stroke(
-          mid + side * (sx * 27 + 34 + j * 7) - 4,
-          wy + sy * 5,
-          mid + side * (sx * 27 + 34 + j * 7) + 3,
-          wy + sy * 2.3,
-          3,
-          accent,
-        )
+    if (line - back >= 12) {
+      let sy = clamp(r((line - back) / 24), 1, 5),
+        wy = r((back + line - 7 * sy) / 2) - 2
+      let sx = line - back > 138 ? 4 : line - back > 61 ? 3 : 2
+      for (let j = 5; j >= 1; j--)
+        word("BREAKAWAY", mid - j * 0.4, wy + j, sx, sy, j > 2 ? ink : accent, 1)
+      word("BREAKAWAY", mid, wy, sx, sy, "#fff0bd", 1)
+      for (let side of [-1, 1]) {
+        bolt(mid + side * (sx * 27 + 17), wy + sy * 3.7, 2, detail)
+        for (let j = 0; j < 3; j++)
+          stroke(
+            mid + side * (sx * 27 + 34 + j * 7) - 4,
+            wy + sy * 5,
+            mid + side * (sx * 27 + 34 + j * 7) + 3,
+            wy + sy * 2.3,
+            3,
+            accent,
+          )
+      }
     }
     box(0, line - 3, W, 2, accent)
     box(0, line, W, 3, "#fffcdd")
@@ -368,7 +379,7 @@ function createRenderer(field) {
     box(x - 2, base - 20, 4, 21, "#395790")
     box(x - 1, base - 38, 3, 20, gold)
     box(x - w, base - 40, w * 2 + 2, 3, "#ffbe28")
-    const top = base - r(116 * vscale(22))
+    const top = base - Math.max(51, r(116 * vscale(22)))
     for (let k of [-1, 1]) {
       box(x + w * k - 1, top, 3, base - top - 38, "#ffc52c")
       box(x + w * k - 1, top, 1, base - top - 39, "#fff5a6")

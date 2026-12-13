@@ -2,7 +2,7 @@
 
 # Breakaway
 
-Futebol americano em pixel art para navegador. Desvie da defesa e marque o máximo de touchdowns antes do terceiro tackle.
+Futebol americano em pixel art para navegador. Converta as descidas e marque o máximo de touchdowns antes de perder a posse.
 
 ## Jogar
 
@@ -23,7 +23,16 @@ O camisa 28 avança sozinho. Você controla os cortes. Quando aparecerem as marc
 | Pausar e continuar | P ou Esc | Use o botão de pausa e depois Continuar |
 | Personalizar antes ou depois da partida | Tab até Estilo e Enter | Toque em Estilo |
 
-Cada touchdown vale um ponto e inicia outra corrida. Você começa a 20 jardas da end zone. A partir do primeiro TD, são 30 jardas. A partir do quarto, são 40, com exceção das jogadas contra Goal Line, de 20 jardas. O ritmo aumenta entre corridas e se mantém durante cada jogada, inclusive nos cortes. Cada tackle custa uma das três vidas.
+### Campanhas e descidas
+
+Você começa na própria linha de 25 em **1st & 10**. A linha azul marca a posição da bola no início da jogada. Alcance a amarela em até quatro descidas. Continue correndo depois de cruzá-la. A próxima série começa onde o tackle acontecer.
+
+- Um tackle atrás da linha azul aumenta a distância que falta. A posição da bola é contabilizada em jardas inteiras.
+- Uma nova série a dez jardas ou menos da end zone é **Goal to Go**. Nesse caso, só o touchdown renova a posse, mesmo após uma perda de jardas.
+- Se não alcançar a meta na quarta descida, a partida termina.
+- Cada touchdown vale **7 pontos** e inicia outra campanha na própria linha de 25. O recorde conta touchdowns.
+
+O placar mostra a posição da bola no início da descida. A sigla do time ou **ATA** indica o próprio campo. **ADV** indica o campo adversário. Por exemplo, **ADV 12** significa que faltam 12 jardas para o touchdown.
 
 Para jogar com uma mão, arraste o dedo sobre o gramado para os dois lados. Um toque curto no campo aciona o giro. Para pausar, use o botão ⏸ no alto da tela. O jogo também pausa quando a página fica oculta.
 
@@ -41,7 +50,7 @@ Cada jogada tem **11 contra 11**. Você controla o running back #28 a partir da 
 
 A linha ofensiva abre espaços por dentro. Se tentar contornar o bloqueio muito por fora, o defensive end pode se soltar e derrubar o corredor.
 
-A formação aparece no alto do campo e muda a cada touchdown, repetindo o ciclo após Goal Line.
+A formação aparece no alto do campo. A defesa alterna 4–3 e 3–4 nas aberturas de campanha, recua em Dime nas descidas longas e pressiona em descidas curtas. Em Goal to Go ou 4ª para até duas jardas, ela fecha a linha com Goal Line. Nenhum defensor novo entra durante a corrida.
 
 | Defesa | Linha | Linebackers | Secundária |
 | --- | ---: | ---: | ---: |

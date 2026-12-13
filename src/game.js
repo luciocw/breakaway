@@ -2,7 +2,6 @@
 // The browser and the headless tests share this simulation.
 const Game = (() => {
   const HZ = 60,
-    LIVES = 3,
     EDGE = 5.5,
     CUT_SPEED = 11.7
   const LOS = 5
@@ -55,16 +54,36 @@ const Game = (() => {
   }
   function wave(s, z, contacts, zones) {
     const depth = s.fronts.length
-    const reach = Math.min(depth ? z - s.fronts[depth - 1].z - 0.9 : 6.3, 6.3 - 1.6 * s.pressure)
+    const reach = Math.min(
+      z - 0.6,
+      depth ? z - s.fronts[depth - 1].z - 0.9 : 6.3,
+      6.3 - 1.6 * s.pressure,
+    )
     contacts.forEach((d, i) => {
       Object.assign(d, { zone: zones[i], aim: zones[i], locked: false, passed: false })
     })
     s.fronts.push({ z, reach, contacts, locked: false, depth, beaten: false })
   }
-  // Keep jersey identities stable. Substitutions change both assignment and alignment.
-  const packages = ["4–3", "3–4", "Nickel", "Dime", "Goal Line"]
+  // Field coordinates increase from our own goal (0) to the opponent's (100).
+  // The line to gain stays fixed through losses, including goal-to-go.
+  function firstDown(ball) {
+    return { ball, down: 1, goal: Math.min(100, ball + 10) }
+  }
+  function resolveDown({ ball, down, goal }, spot) {
+    const gain = spot - ball
+    if (spot >= 100) return { gain, outcome: "td", series: firstDown(25) }
+    if (spot >= goal) return { gain, outcome: "first", series: firstDown(spot) }
+    if (down === 4) return { gain, outcome: "turnover", series: { ball, down, goal } }
+    return { gain, outcome: "hit", series: { ball: spot, down: down + 1, goal } }
+  }
   function align(s) {
-    s.formation = packages[s.score % packages.length]
+    const { down, goal, ball } = s.snap
+    const needed = goal - ball
+    if (goal === 100 || (down === 4 && needed <= 2)) s.formation = "Goal Line"
+    else if (needed >= 12) s.formation = "Dime"
+    else if (needed <= 3) s.formation = "3–4"
+    else if (down >= 2) s.formation = "Nickel"
+    else s.formation = s.score % 2 ? "3–4" : "4–3"
     const team = lineup(defense, false)
     function place(i, role, x, z) {
       Object.assign(team[i], { role, x, z, startX: x, startZ: z })
@@ -144,12 +163,15 @@ const Game = (() => {
     s.done = false
     s.pressure = Math.min(1, s.score / 8)
     s.speed = 8.5 + 3 * s.pressure
-    s.length = s.score === 0 ? 20 : s.score < 4 ? 30 : 40
+    s.snap = s.series
+    s.gain = 0
+    s.crossed = null
+    s.length = LOS + 100 - s.snap.ball
+    s.marker = LOS + s.snap.goal - s.snap.ball
     const attack = lineup(offense, true)
     s.skill = s.escape = null
     s.readyAt = { spin: 0, hurdle: 0, arm: 0 }
     const defenders = align(s)
-    if (s.formation === "Goal Line") s.length = 20
     s.actors = [...attack, ...defenders]
     Object.assign(attack[0], { lateral: 0, cutAt: -20 })
     const side = random(s) < 0.5 ? -1 : 1
@@ -172,7 +194,11 @@ const Game = (() => {
     const pinch = s.score && random(s) < 0.35 + s.pressure * 0.5
     const strong = random(s) < 0.65 ? Math.sign(s.tendencies[0]) || side : side
     const width = pinch ? 2.65 + random(s) * 0.65 : 4.6
-    wave(s, 8.7, defenders.slice(4, 7), [
+    const short = s.snap.goal - s.snap.ball <= 3
+    const blitz = short || s.snap.down === 4 || s.snap.goal === 100
+    const front = blitz ? 5.35 : s.snap.down >= 3 ? 7 : 8.7
+    const drop = s.formation === "Dime" ? 5 : 0
+    wave(s, front, defenders.slice(4, 7), [
       strong < 0 ? -width : -4.6,
       shift * 0.65,
       strong > 0 ? width : 4.6,
@@ -181,21 +207,29 @@ const Game = (() => {
       s.score && random(s) < 0.5
         ? [side * 1.65, -side * 4.3].sort((a, b) => a - b)
         : [-3.82 - shift, 3.82 - shift]
-    const middle = 0.5 * s.length + 4
+    // Keep coverage near the play. After all eleven are beaten, only pursuit remains.
+    const middle = Math.max(front + 4, Math.min(s.length - 5, 14 + drop + 3 * s.pressure))
+    const deepZ = Math.max(middle + 4, Math.min(s.length - 0.8, 18.8 + drop + 12 * s.pressure))
     if (line.length === 3) {
       wave(s, middle, [defenders[7], defenders[2], defenders[8]], [-4.4, shift, 4.4])
     } else wave(s, middle, defenders.slice(7, 9), corners)
-    if (line.length === 5) wave(s, s.length - 1.2, [defenders[10]], [shift])
+    if (line.length === 5) wave(s, deepZ, [defenders[10]], [shift])
     else
       wave(
         s,
-        s.length - (s.score ? 3 : 1.2),
+        deepZ,
         defenders.slice(9),
         deep.sort((a, b) => a - b),
       )
   }
   function create(seed = 1) {
-    const s = { seed: seed >>> 0, score: 0, lives: LIVES, tendencies: [0, 0, 0] }
+    const s = {
+      seed: seed >>> 0,
+      score: 0,
+      points: 0,
+      series: firstDown(25),
+      tendencies: [0, 0, 0],
+    }
     rush(s)
     s.phase = "ready"
     return s
@@ -213,6 +247,17 @@ const Game = (() => {
     const drive = limit((p.z - 1.6) / 3.4, 0, 1)
     for (const { blocker: b, defender: d, seal } of s.blocks) {
       if (d.passed) continue
+      // A runner who heads for the sideline at the handoff exposes the edge.
+      if (d.role === "DE" && p.z < 2.7 && p.x * Math.sign(d.x) > 3.3) d.rushing = true
+      if (d.rushing) {
+        if (d.z < p.z - 0.65) {
+          d.passed = true
+          continue
+        }
+        b.held = d.held = false
+        move(d, d.x + limit(p.x - d.x, -0.12, 0.12), d.z - 10.5 / HZ)
+        continue
+      }
       const x = d.startX + (seal - d.startX) * drive
       const z = LOS + 0.5 * contact + drive * (1.1 - s.pressure * 0.9)
       move(b, b.startX + (x - Math.sign(x) * 0.35 - b.startX) * contact, z)
@@ -238,17 +283,17 @@ const Game = (() => {
     }
   }
   function finish(s, outcome, tackler = 0) {
-    s.done = true
-    s.outcome = outcome
-    s.tackler = tackler
-    if (outcome === "td") {
+    const spot = outcome === "td" ? 100 : s.snap.ball + Math.floor(s.actors[0].z - LOS)
+    const result = resolveDown(s.snap, spot)
+    Object.assign(s, result, { done: true, tackler })
+    if (result.outcome === "td") {
       s.score++
+      s.points += 7
       s.phase = "score"
-      s.wait = 46
+      s.wait = 64
     } else {
-      s.lives--
-      s.phase = s.lives ? "hit" : "over"
-      s.wait = s.lives ? 38 : 0
+      s.phase = result.outcome === "turnover" ? "over" : "hit"
+      s.wait = s.phase === "over" ? 0 : 60
     }
   }
   function commitFront(s, runner, front) {
@@ -341,11 +386,17 @@ const Game = (() => {
     p.lateral += (vx - p.lateral) * 0.18
     // No time dilation or forward penalty on turns, including at the boundary.
     p.z = Math.min(s.length, (s.tick * s.speed) / HZ)
+    if (p.z >= s.length) return finish(s, "td")
+    if (s.crossed === null && p.z >= s.marker) s.crossed = s.tick
     moveBlock(s, p)
     // An end can shed his block to the outside if the runner bounces too wide.
     for (const { blocker, defender } of s.blocks) {
       if (defender.passed || defender.role !== "DE" || Math.abs(p.z - defender.z) >= 0.65) continue
-      if (Math.sign(p.x) === Math.sign(defender.x) && Math.abs(p.x) >= Math.abs(defender.x)) {
+      if (
+        defender.rushing
+          ? Math.abs(p.x - defender.x) < 1.12
+          : Math.sign(p.x) === Math.sign(defender.x) && Math.abs(p.x) >= Math.abs(defender.x)
+      ) {
         blocker.held = defender.held = false
         contact(s, p, defender)
         if (s.done) return
@@ -355,8 +406,7 @@ const Game = (() => {
       defend(s, p, f)
       if (s.done) return
     }
-    if (p.z === s.length) finish(s, "td")
   }
-  return { LOS, HZ, LIVES, EDGE, CUT_SPEED, moves, action, create, start, step }
+  return { LOS, HZ, resolveDown, EDGE, CUT_SPEED, moves, action, create, start, step }
 })()
 if (typeof module !== "undefined") module.exports = Game

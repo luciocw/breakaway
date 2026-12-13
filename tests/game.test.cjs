@@ -7,7 +7,7 @@ function play(seed = 1) {
   start(s)
   return s
 }
-function run(s, choose, maxTicks = 400) {
+function run(s, choose, maxTicks = 800) {
   for (let i = 0; i < maxTicks && s.phase === "run"; i++) step(s, choose(s))
   assert.notEqual(s.phase, "run")
 }
@@ -15,17 +15,18 @@ function advance(s) {
   const wait = s.wait
   for (let i = 0; i < wait; i++) step(s, 0)
 }
-test("O jogo espera pelo jogador. Três tackles encerram a partida.", () => {
+test("O jogo espera pelo jogador. Quatro descidas sem conversão encerram a partida.", () => {
   const s = create()
   step(s, 1)
   assert.equal(s.phase, "ready")
   assert.equal(s.tick, 0)
   start(s)
-  for (let hit = 1; hit <= 3; hit++) {
+  for (let hit = 1; hit <= 4; hit++) {
     run(s, () => 0)
-    assert.equal(s.lives, 3 - hit)
+    assert.equal(s.series.down, Math.min(hit + 1, 4))
+    assert.equal(s.series.goal, 35)
     assert.equal(s.score, 0)
-    assert.equal(s.phase, hit < 3 ? "hit" : "over")
+    assert.equal(s.phase, hit < 4 ? "hit" : "over")
     advance(s)
   }
   const ended = structuredClone(s)
@@ -63,16 +64,17 @@ test("Três cortes vencem a defesa e uma nova corrida começa sem menu.", () => 
   run(s, openingRoute)
   assert.equal(s.phase, "score")
   assert.equal(s.score, 1)
-  assert.equal(s.tick, Math.ceil((20 * HZ) / 8.5))
-  assert.equal(s.actors[0].z, 20)
+  assert.equal(s.tick, Math.ceil((80 * HZ) / 8.5))
+  assert.equal(s.actors[0].z, 80)
   advance(s)
   assert.equal(s.phase, "run")
-  assert.equal(s.length, 30)
+  assert.equal(s.length, 80)
   assert.equal(s.score, 1)
-  assert.equal(s.lives, 3)
+  assert.deepEqual(s.series, { ball: 25, down: 1, goal: 35 })
+  assert.equal(s.points, s.score * 7)
   run(s, () => 1)
   assert.equal(s.score, 1)
-  assert.equal(s.lives, 2)
+  assert.equal(s.series.down, 2)
 })
 test("O RB recebe a bola atrás de cinco linemen e os bloqueios abrem os espaços internos.", () => {
   const s = play()
@@ -145,7 +147,8 @@ test("Há caminhos livres até após atingir a velocidade máxima.", () => {
         return ((target - p.x) * HZ) / CUT_SPEED
       })
       assert.equal(s.score, td, "seed " + seed + " · TD " + td)
-      assert.equal(s.lives, 3)
+      assert.deepEqual(s.series, { ball: 25, down: 1, goal: 35 })
+      assert.equal(s.points, s.score * 7)
       assert.ok(s.speed <= 11.5)
       advance(s)
     }
@@ -193,7 +196,8 @@ test("As tendências de fuga valem só para a partida em andamento", () => {
     step(b, 0)
   }
   assert.ok(
-    a.fronts[0].contacts.find((d) => d.pursuing).aim > b.fronts[0].contacts.find((d) => d.pursuing).aim,
+    a.fronts[0].contacts.find((d) => d.pursuing).aim >
+      b.fronts[0].contacts.find((d) => d.pursuing).aim,
   )
   assert.deepEqual(play().tendencies, [0, 0, 0])
 })
