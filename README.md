@@ -67,6 +67,8 @@ Cada drible pode vencer um único contato. A recarga aparece no botão e é zera
 
 ### Depois da partida
 
+Na integração com o Fantasy Intel, a opção `intelCard` recebe o logo e o ícone de Games como imagens locais em data URL. O PNG de 1080 × 1350 usa a identidade do site e convida o amigo para fantasyintel.app/games. No GitHub Pages o cartão continua com a arte original.
+
 O relatório traz TDs, pontos, jardas líquidas, corridas, média, maior ganho, tackles quebrados, primeiras descidas e conversões na quarta. A nota considera TDs, jardas, conversões de quarta e tackles quebrados. **Baixar PNG** gera o cartão no navegador. **Replay** reproduz os comandos da corrida mais longa, sem alterar o resultado.
 
 Abra **Conquistas** para equipar ou remover recompensas visuais. O navegador guarda as conquistas, as opções equipadas e os recordes localmente quando o armazenamento está disponível.
