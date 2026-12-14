@@ -6,6 +6,8 @@ const customizer = createCustomizer(preview)
 const club = createClub($, customizer, preview)
 let style = club.styleFor(0, true)
 let replay = null
+const protocol = createReplayProtocol(Game)
+let recording = null
 const choosing = () => state.phase === "run" && !state.play
 const recordKey = "breakaway.solo.best"
 let best = 0
@@ -166,6 +168,7 @@ function begin() {
   release()
   previousBest = best
   state = club.start()
+  recording = protocol.recorder()
   Game.start(state)
   clock = 0
   anim = 0
@@ -177,6 +180,7 @@ function begin() {
 function choose(name) {
   if (paused || !Game.call(state, name)) return
   release()
+  recording.call(name)
   club.record(state, style)
   clock = 0
   lastFrame = performance.now()
@@ -431,7 +435,11 @@ function steer() {
 }
 function step() {
   const prev = state.phase
-  const direction = steer()
+  const direction = protocol.quantize(steer())
+  if (prev === "run") {
+    const skill = state.skill
+    recording.step(direction, skill?.start === state.tick ? skill.kind : null)
+  }
   if (prev === "run") club.capture(state, direction)
   Game.step(state, direction)
 
@@ -442,6 +450,9 @@ function step() {
     sync()
   }
   if (prev === "run") {
+    if (state.phase === "over" && host) {
+      parent.postMessage({ type: "breakaway.finished", commands: recording.finish() }, host.origin)
+    }
     club.after(state)
     feedback()
   }

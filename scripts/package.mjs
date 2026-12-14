@@ -20,6 +20,7 @@ await write("client.d.ts", `export interface Options {
   opponent?: string
   mode?: 'daily' | 'free'
   onReady?: () => void
+  onFinish?: (commands: string | null) => void
 }
 export declare function mount(container: HTMLElement, options?: Options): {
   pause(): void
@@ -28,13 +29,15 @@ export declare function mount(container: HTMLElement, options?: Options): {
 }
 `)
 await write("engine.mjs", (await read("src/game.js")).replace(/^if \(typeof module.*$/m, "export default Game"))
+await write("replay.mjs", 'import engine from "./engine.mjs"\n' +
+  (await read("src/replay.js")).replace(/^if \(typeof module.*$/m, "export default createReplayProtocol(engine)"))
 await write("OFL.txt", await read("assets/OFL.txt"))
 await write("package.json", JSON.stringify({
   name: "@luciocw/breakaway", version, type: "module", private: true,
-  exports: { "./client": { types: "./client.d.ts", import: "./client.mjs" }, "./engine": "./engine.mjs" },
+  exports: { "./client": { types: "./client.d.ts", import: "./client.mjs" }, "./engine": "./engine.mjs", "./replay": "./replay.mjs" },
 }, null, 2))
 const file = execFileSync("npm", ["pack", "./" + dir, "--pack-destination", "dist", "--ignore-scripts", "--silent"], {encoding:"utf8"}).trim()
 const sha256 = createHash("sha256").update(await readFile("dist/" + file)).digest("hex")
 const revision = execFileSync("git", ["rev-parse", "HEAD"], {encoding:"utf8"}).trim()
-await writeFile("dist/manifest.json", JSON.stringify({version, revision, sha256, file, rules: 1}, null, 2))
+await writeFile("dist/manifest.json", JSON.stringify({version, revision, sha256, file, rules: 2, protocol: 1}, null, 2))
 console.log(file, sha256)

@@ -27,6 +27,10 @@ export function createClient(html) {
     function receive({ source, origin, data }) {
       if (!frame.contentWindow || source !== frame.contentWindow || origin !== "null") return
       if (data?.type === "breakaway.ready") options.onReady?.()
+      if (data?.type === "breakaway.finished" &&
+          (data.commands === null || (typeof data.commands === "string" && data.commands.length <= 54002))) {
+        options.onFinish?.(data.commands)
+      }
       if (data?.type !== "breakaway.save" || !allowed.has(data.key)) return
       if (typeof data.value !== "string" || data.value.length > 4096) return
       try { localStorage.setItem(prefix + data.key, data.value) } catch { /* Session only. */ }
