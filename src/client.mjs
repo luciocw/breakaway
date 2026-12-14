@@ -21,6 +21,7 @@ export function createClient(html) {
       throw new Error("Invalid challenge")
     const config = {
       challenge: challenge && { day: challenge.day, seed: challenge.seed },
+      intelCard: options.intelCard,
       saved, origin: location.origin, url: location.origin + location.pathname,
       team: options.team, opponent: options.opponent, mode: challenge ? "daily" : options.mode,
       hash: !challenge && location.hash.length <= 300 ? location.hash : "",

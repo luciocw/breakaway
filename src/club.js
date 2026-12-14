@@ -313,6 +313,23 @@ function createClub($, customizer, preview) {
     cv.width = 1080
     cv.height = 1350
     const c = cv.getContext("2d")
+    if (host?.intelCard) await drawIntelCard(c, data, preview, host.intelCard)
+    else drawStandaloneCard(c, data)
+    const png = await new Promise((resolve) => cv.toBlob(resolve, "image/png"))
+    if (!png) {
+      $("status").textContent = "Não foi possível gerar a imagem. Tente de novo."
+      return
+    }
+    const a = document.createElement("a")
+    a.download = "Breakaway-" + data.score + "TD.png"
+    const url = URL.createObjectURL(png)
+    a.href = url
+    document.body.append(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  }
+  function drawStandaloneCard(c, data) {
     c.imageSmoothingEnabled = false
     const rect = (x, y, w, h, color) => {
       c.fillStyle = color
@@ -337,10 +354,6 @@ function createClub($, customizer, preview) {
       text(n, 990, 580 + 100 * i, 64, "#70efdc", "right")
     })
     text("ME SUPERE EM   LUCIOCW.GITHUB.IO/BREAKAWAY", 60, 1300, 47, "#ffda48")
-    const a = document.createElement("a")
-    a.download = "Breakaway-" + data.score + "TD.png"
-    a.href = cv.toDataURL()
-    a.click()
   }
   select(mode)
   return {
