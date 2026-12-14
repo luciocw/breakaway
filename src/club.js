@@ -315,10 +315,19 @@ function createClub($, customizer, preview) {
     const c = cv.getContext("2d")
     if (host?.intelCard) await drawIntelCard(c, data, preview, host.intelCard)
     else drawStandaloneCard(c, data)
+    const png = await new Promise((resolve) => cv.toBlob(resolve, "image/png"))
+    if (!png) {
+      $("status").textContent = "Não foi possível gerar a imagem. Tente de novo."
+      return
+    }
     const a = document.createElement("a")
     a.download = "Breakaway-" + data.score + "TD.png"
-    a.href = cv.toDataURL()
+    const url = URL.createObjectURL(png)
+    a.href = url
+    document.body.append(a)
     a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
   }
   function drawStandaloneCard(c, data) {
     c.imageSmoothingEnabled = false
