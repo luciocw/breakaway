@@ -181,3 +181,11 @@ A partir de 0.3.0, a opção `challenge: { day, seed }` fixa o desafio durante u
 partida incorporada e ignora convites da URL. A página hospedeira mantém o ID da
 sessão, controla novas tentativas e confirma o envio. Essa opção não habilita
 o ranking no GitHub Pages.
+
+## Licença
+
+© 2026 Lucio Chiminazzo Wagner. Todos os direitos reservados.
+
+Você pode consultar o código e jogar Breakaway pelos canais autorizados, incluindo GitHub Pages e Fantasy Intel. A reutilização, modificação e redistribuição do código e da arte original exigem autorização prévia por escrito do titular, ressalvados os direitos previstos em lei e nos [Termos de Serviço do GitHub](https://docs.github.com/pt/site-policy/github-terms/github-terms-of-service).
+
+Consulte a [licença proprietária do Breakaway](LICENSE). Materiais de terceiros mantêm suas próprias licenças.
