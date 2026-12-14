@@ -164,3 +164,13 @@ lockfile e importa `@luciocw/breakaway/client` ou `@luciocw/breakaway/engine`.
 O Pages continua seguindo a main independentemente da versão adotada no site.
 
 O workflow manual **Versão do cliente** executa essa sequência na main. Informe a versão sem o prefixo v.
+
+### Replay de partida
+
+O pacote 0.2.0 exporta `@luciocw/breakaway/replay`. O protocolo 1 registra as
+chamadas, a direção quantizada e os dribles. A semente inicial é fornecida pelo
+validador. `simulate(seed, commands)` devolve o estado reproduzido e a contagem de
+passos ou `null` em caso de formato ou sequência inválida. O cliente emite
+`onFinish(commands)` ao fim da posse. Após 18.000 passos ativos, o registro
+é descartado e o jogo casual continua ilimitado. Nenhum placar é enviado ao servidor.
+O link de revanche continua independente desse registro.
