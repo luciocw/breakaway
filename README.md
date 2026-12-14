@@ -154,7 +154,7 @@ A cada envio para a `main`, o [fluxo do GitHub Pages](.github/workflows/pages.ym
 O adaptador em `src/client.mjs` monta o mesmo HTML portátil em um documento isolado
 sem acesso à sessão do site. Recebe siglas de time e adversário e o modo inicial.
 Use `destroy()` ao trocar de página. Apenas as quatro preferências locais do jogo
-podem ser gravadas no prefixo `fi.beta.`. A defesa visitante usa camisa clara.
+podem ser gravadas pelo adaptador no navegador. A defesa visitante usa camisa clara.
 
 ### Versões para o site
 
