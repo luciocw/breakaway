@@ -137,6 +137,7 @@ function sync() {
   $("formation").textContent = state.formation
   $("launch").hidden = active()
   if (phase === "run") style = club.styleFor(score)
+  $("start").hidden = !!host?.challenge && phase === "over"
   $("start").textContent = phase === "over" ? "JOGAR DE NOVO" : "JOGAR"
   $("result").hidden = phase !== "over"
   $("caption").hidden = active()
@@ -164,6 +165,7 @@ function sync() {
   }
 }
 function begin() {
+  if (host?.challenge && state.phase === "over") return
   if (paused || active()) return
   release()
   previousBest = best
@@ -192,6 +194,7 @@ function choose(name) {
 for (const id of ["daily", "free", "duel"])
   $(id).onclick = () => {
     if (paused || active()) return
+    if (host?.challenge) return
     club.select(id)
     state = Game.create()
     style = club.styleFor(0, true)

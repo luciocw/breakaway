@@ -15,10 +15,15 @@ export function createClient(html) {
         if (value && value.length <= 4096) saved[key] = value
       } catch { /* Private browsing. */ }
     }
+    const { challenge } = options
+    if (challenge && (!/^\d{4}-\d{2}-\d{2}$/.test(challenge.day) ||
+      !Number.isInteger(challenge.seed) || challenge.seed < 0 || challenge.seed > 0xffffffff))
+      throw new Error("Invalid challenge")
     const config = {
+      challenge: challenge && { day: challenge.day, seed: challenge.seed },
       saved, origin: location.origin, url: location.origin + location.pathname,
-      team: options.team, opponent: options.opponent, mode: options.mode,
-      hash: location.hash.length <= 300 ? location.hash : "",
+      team: options.team, opponent: options.opponent, mode: challenge ? "daily" : options.mode,
+      hash: !challenge && location.hash.length <= 300 ? location.hash : "",
     }
     const json = JSON.stringify(config).replaceAll("<", "\\u003c")
     frame.srcdoc = html.replace("<head>", () =>
