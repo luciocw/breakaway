@@ -16,6 +16,7 @@ const html = await read("dist/Breakaway.html")
 await write("client.mjs", (await read("src/client.mjs")) +
   "\nexport const mount = createClient(" + JSON.stringify(html) + ")\n")
 await write("client.d.ts", `export interface Options {
+  challenge?: { day: string; seed: number }
   team?: string
   opponent?: string
   mode?: 'daily' | 'free'

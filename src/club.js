@@ -27,6 +27,11 @@ function createClub($, customizer, preview) {
   function select(next) {
     mode = next
     day = Challenge.daily()
+    if (host?.challenge) {
+      const { day: key, seed } = host.challenge
+      day = { key, seed, conditions: String(seed % 3) + String((seed >>> 8) % 3) }
+      $("free").hidden = true
+    }
     $("duel").hidden = !rival
     for (const id of ["free", "daily", "duel"]) $(id).setAttribute("aria-pressed", id === mode)
     const best = dailyBest()

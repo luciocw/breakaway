@@ -174,3 +174,8 @@ passos ou `null` em caso de formato ou sequência inválida. O cliente emite
 `onFinish(commands)` ao fim da posse. Após 18.000 passos ativos, o registro
 é descartado e o jogo casual continua ilimitado. Nenhum placar é enviado ao servidor.
 O link de revanche continua independente desse registro.
+
+A partir de 0.3.0, a opção `challenge: { day, seed }` fixa o desafio durante uma
+partida incorporada e ignora convites da URL. A página hospedeira mantém o ID da
+sessão, controla novas tentativas e confirma o envio. Essa opção não habilita
+o ranking no GitHub Pages.
